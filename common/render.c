@@ -6501,12 +6501,12 @@ static void crab_card_draw(ctx_t *c, const tank_t *t) {
     const char *now = t->cr_find > 0 ? "เจอเหรียญทราย!"
                     : t->cr_scurry ? "วิ่งหนีไปหลบ"
                     : (t->cr_mode == CR_ROOST && t->cr_hide > 0) ? (t->cr_cave == 2 ? "หลบอยู่ในปราสาท" : "หลบอยู่ในถ้ำ")
-                    : t->cr_mode == CR_ROOST ? (t->cr_cave == 2 ? "เกาะพักในปราสาท" : t->cr_cave == 9 ? "เกาะพักในถ้ำ" : "เกาะพัก")
-                    : t->cr_mode == CR_SHELTER ? (t->cr_cave == 2 ? "มุ่งไปปราสาท" : "มุ่งไปถ้ำ")
-                    : t->cr_mode == CR_DIG ? "คุ้ยทราย"
-                    : t->cr_mode == CR_FEED ? "ไปหาอาหาร"
+                    : t->cr_mode == CR_ROOST ? (t->cr_cave == 2 ? "พักในปราสาท" : t->cr_cave == 9 ? "พักในถ้ำ" : "กำลังพัก")
+                    : t->cr_mode == CR_SHELTER ? (t->cr_cave == 2 ? "ไปปราสาท" : "ไปถ้ำ")
+                    : t->cr_mode == CR_DIG ? "กำลังคุ้ยทราย"
+                    : t->cr_mode == CR_FEED ? "กำลังหาอาหาร"
                     : t->cr_mode == CR_EAT ? "กำลังกิน"
-                    : t->cr_mode == CR_CLIMB ? "ไต่ภูเขาไฟ"
+                    : t->cr_mode == CR_CLIMB ? "กำลังปีนภูเขาไฟ"
                     : t->cr_mode == CR_WALK ? "เดินเล่น" : "พักผ่อน";
     if (t->cr_find > 0) {                         /* COLLECT (0.3.9.4, Strato: a keeper who came by the arrows takes the find from here) */
         int bx, by, bw, bh; crab_collect_box(&bx, &by, &bw, &bh);
@@ -6543,7 +6543,7 @@ static void urchin_card_draw(ctx_t *c, const tank_t *t) {
     else snprintf(n, sizeof n, "%d.%d กม.", cm / 100000, cm % 100000 / 10000);
     draw_text(c, X + (W - text_w(n, UI_TEXT(3))) / 2, Y + UI(140), UI_TEXT(3), 0xffffff, n);
     const char *now = tank_urchin_chewing(t) ? "กำลังเคี้ยว"
-                    : t->urchin_frond >= 0 ? "ไปหญ้าสูง"
+                    : t->urchin_frond >= 0 ? "กำลังหาหญ้ากิน"
                     : "พักผ่อน";
     draw_text(c, X + (W - text_w(now, UI_TEXT(2))) / 2, Y + UI(170), UI_TEXT(2), 0x9fd8e2, now);
 }
@@ -6645,11 +6645,11 @@ static void seahorse_card_draw(ctx_t *c, const tank_t *t) {
     if (days < 1) snprintf(line, sizeof line, "อยู่ด้วยกันวันแรก");
     else snprintf(line, sizeof line, "อยู่ด้วยกัน %d วัน", (int)days);
     draw_text(c, TX, Y + UI(52), UI_TEXT(2), 0x9fd8e2, line);
-    snprintf(line, sizeof line, "เกาะตัว %d ครั้ง", (int)t->sh_hitches);
+    snprintf(line, sizeof line, "มาเกาะนิ้ว %d ครั้ง", (int)t->sh_hitches);
     draw_text(c, TX, Y + UI(76), UI_TEXT(2), 0xffffff, line);
-    snprintf(line, sizeof line, "+%d.%d ไว้ใจที่ส่งต่อ", (int)t->sh_trust_passed, (int)(t->sh_trust_passed * 10) % 10);
+    snprintf(line, sizeof line, "เพิ่มความไว้ใจ +%d.%d", (int)t->sh_trust_passed, (int)(t->sh_trust_passed * 10) % 10);
     draw_text(c, TX, Y + UI(100), UI_TEXT(2), 0xffffff, line);
-    snprintf(line, sizeof line, "งับเม็ด %d เม็ด", (int)t->sh_eaten);
+    snprintf(line, sizeof line, "กินอาหาร %d เม็ด", (int)t->sh_eaten);
     draw_text(c, TX, Y + UI(124), UI_TEXT(2), 0xffffff, line);
     char now[64];                                          /* (Thai: three bytes a letter, and the holding line is two words) */
     if (t->sh_hitched) snprintf(now, sizeof now, "เกาะนิ้วคุณ");
@@ -7489,7 +7489,7 @@ static const badge_t *tank_badge(const tank_t *t, int k) {
     return &TANK_BADGES[0];
 }
 static int tank_pages(const tank_t *t) { return (tank_badge_n(t) + MSP_PER_ROW - 1) / MSP_PER_ROW; }
-static const char *const STAGE_WORDS[4] = { "ลูกปลา", "ปลาวัยรุ่น", "ปลาโตเต็มวัย", "ปลาเฒ่า" };   /* (2026-11-27, the Thai round) */
+static const char *const STAGE_WORDS[4] = { "ลูกปลา", "ปลาวัยรุ่น", "ปลาโตเต็มวัย", "ปลาสูงวัย" };   /* (2026-11-27, the Thai round) */
 /* the detail modal (a tap on a badge / name / strip): what to show until
  * the next tap. caption[0] == 0 means no modal. */
 static char g_ms_caption[72], g_ms_title[40];   /* (the title is Thai since 2026-11-27: a gate's is 27 bytes, the fry row's 30) */
@@ -8044,9 +8044,9 @@ void render_notice(const tank_t *t, uint16_t *fb, int stride, int kind, int fish
         rect_fill(&c, PX - 1, PY + TH * 11 / 34, 3, TH * 13 / 34, MSP_TEAL);   /* ! */
         rect_fill(&c, PX - 1, PY + TH * 27 / 34, 3, 3, MSP_TEAL);
     } else if (kind == 5) {                                   /* NOTICE_LIGHTS_OUT (2026-10-03): the first double-tap that turned the light off */
-        snprintf(title, sizeof title, "ปิดไฟแล้ว");
+        snprintf(title, sizeof title, "ไฟตู้ดับแล้ว");
         snprintf(caption, sizeof caption, "คุณแตะจอสองครั้ง");
-        caption2 = "แตะสองครั้งเพื่อเปิดไฟ";
+        caption2 = "แตะสองครั้งเพื่อเปิดไฟตู้ปลา";
         /* a crescent moon: a disc with a bite out of it */
         const int R = UI(20), PX = X + W / 2 - UI(3), PY = Y + UI(36), BR = UI(17);
         for (int dy = -R; dy <= R; dy++) for (int dx = -R; dx <= R; dx++) {
@@ -8346,9 +8346,9 @@ void render_shop(const tank_t *t, uint16_t *fb, int stride) {
         if (shelved) { button(&c, SHP_BTN_X, by, SHP_BTN_W, SHP_BTN_H, MSP_TEAL, MSP_TEAL, "วางคืนตู้", UI_TEXT(2));          /* live: one tap returns it */
                        draw_text(&c, SHP_BTN_X + (SHP_BTN_W - text_w("วางคืนตู้", UI_TEXT(2))) / 2, by + (SHP_BTN_H - 7 * UI_TEXT(2)) / 2, UI_TEXT(2), MSP_INK, "วางคืนตู้"); }
         else if (owned) button(&c, SHP_BTN_X, by, SHP_BTN_W, SHP_BTN_H, MSP_INK, MSP_DIM, "อยู่ในตู้", UI_TEXT(2));
-        else if (can) { button(&c, SHP_BTN_X, by, SHP_BTN_W, SHP_BTN_H, MSP_TEAL, MSP_TEAL, "ปลดล็อก", UI_TEXT(2));
-                        draw_text(&c, SHP_BTN_X + (SHP_BTN_W - text_w("ปลดล็อก", UI_TEXT(2))) / 2, by + (SHP_BTN_H - 7 * UI_TEXT(2)) / 2, UI_TEXT(2), MSP_INK, "ปลดล็อก"); }
-        else           button(&c, SHP_BTN_X, by, SHP_BTN_W, SHP_BTN_H, 0x1c2f36, MSP_DIM, "ปลดล็อก", UI_TEXT(2));
+        else if (can) { button(&c, SHP_BTN_X, by, SHP_BTN_W, SHP_BTN_H, MSP_TEAL, MSP_TEAL, "ซื้อ", UI_TEXT(2));
+                        draw_text(&c, SHP_BTN_X + (SHP_BTN_W - text_w("ซื้อ", UI_TEXT(2))) / 2, by + (SHP_BTN_H - 7 * UI_TEXT(2)) / 2, UI_TEXT(2), MSP_INK, "ซื้อ"); }
+        else           button(&c, SHP_BTN_X, by, SHP_BTN_W, SHP_BTN_H, 0x1c2f36, MSP_DIM, "ซื้อ", UI_TEXT(2));
     }
     button(&c, SHP_EARN_X, MSP_CLOSE_Y, SHP_EARN_W, MSP_CLOSE_H, 0x1c2f36, MSP_TEAL, "วิธีหาเหรียญ", UI_TEXT(2));
     button(&c, SHP_CLOSE_X, MSP_CLOSE_Y, MSP_CLOSE_W, MSP_CLOSE_H, 0x1c2f36, MSP_TEAL, "ปิด", UI_TEXT(2));
@@ -8411,9 +8411,9 @@ void render_shop(const tank_t *t, uint16_t *fb, int stride) {
         price_tag(&c, X + (W - pw) / 2, Y + UI(176), it->price, can ? 0xffffff : MSP_QUIET);
         if (!can) { snprintf(line, sizeof line, "คุณมี %d", (int)t->sd_balance);
                     draw_text(&c, X + (W - text_w(line, UI_TEXT(2))) / 2, Y + UI(196), UI_TEXT(2), MSP_QUIET, line); }
-        if (can) { button(&c, bx, by, MSP_HOW_W, MSP_HOW_H, MSP_TEAL, MSP_TEAL, "ปลดล็อก", UI_TEXT(2));
-                   draw_text(&c, bx + (MSP_HOW_W - text_w("ปลดล็อก", UI_TEXT(2))) / 2, by + (MSP_HOW_H - 7 * UI_TEXT(2)) / 2, UI_TEXT(2), MSP_INK, "ปลดล็อก"); }
-        else button(&c, bx, by, MSP_HOW_W, MSP_HOW_H, 0x1c2f36, MSP_DIM, "ปลดล็อก", UI_TEXT(2));
+        if (can) { button(&c, bx, by, MSP_HOW_W, MSP_HOW_H, MSP_TEAL, MSP_TEAL, "ซื้อ", UI_TEXT(2));
+                   draw_text(&c, bx + (MSP_HOW_W - text_w("ซื้อ", UI_TEXT(2))) / 2, by + (MSP_HOW_H - 7 * UI_TEXT(2)) / 2, UI_TEXT(2), MSP_INK, "ซื้อ"); }
+        else button(&c, bx, by, MSP_HOW_W, MSP_HOW_H, 0x1c2f36, MSP_DIM, "ซื้อ", UI_TEXT(2));
     }
 }
 int render_shop_tap(const tank_t *t, float x, float y) {
@@ -8511,7 +8511,7 @@ void render_sd_toast(const tank_t *t, uint16_t *fb, int stride) {
 static const char *const SET_VOLUME[3] = { "ปิด", "เบา", "ปกติ" };
 static const char *const SET_LIGHT[LIGHT_IDLE_N + 1] = { "แตะ 2 ครั้ง",   /* MANUAL, the default: the row says how the light is worked */
     "5 วิ", "15 วิ", "30 วิ", "1 นาที", "3 นาที", "5 นาที", "10 นาที", "30 นาที" };
-static const char *const SET_FEED[2]   = { "เปิด", "ปิด" };          /* the default first */
+static const char *const SET_FEED[2]   = { "เปิด", "ปิด" };          /* AUTO FEED: on / off */
 #if TANK_WORN
 static const char *const SET_SCREEN[2] = { "NORMAL", "TURNED" };   /* the default first */
 #endif
@@ -8520,14 +8520,24 @@ static const char *const SET_SCREEN[2] = { "NORMAL", "TURNED" };   /* the defaul
    (SET_TAP_SLEEP) */
 #ifdef CONFIG_POCKET_TANK_320X240
 static const char *const SET_FLIP[2] = { "ตั้งตรง", "พลิก" };
-static const char *const SET_SLEEP[3] = { "ไม่หลับ", "จอดับ", "ไฟดับ" };   /* SET_SLEEP_*'s order */
+#if defined(CONFIG_POCKET_TANK_CYD_320X240) && CONFIG_POCKET_TANK_CYD_320X240
+#define SET_SLEEP_OPTION_COUNT 2  /* LIGHT is kept in firmware but hidden on the CYD until entry is practical in a case */
+#else
+#define SET_SLEEP_OPTION_COUNT 3
+#endif
+static const char *const SET_SLEEP[3] = { "ไม่พัก", "จอดับ", "ประหยัดไฟ" };   /* SET_SLEEP_* values stay 0 / 1 / 2 */
 #endif
 static bool g_set_flipped;                                       /* the SCREEN row's state, from the platform */
 static bool g_set_imu;                                           /* an IMU answered */
 static int g_set_sleep = -1;                                     /* the SLEEP row's choice, SET_SLEEP_*; -1: no row (deepsleep) */
 void render_settings_set_flip(bool flipped) { g_set_flipped = flipped; }
 void render_settings_set_imu(bool imu) { g_set_imu = imu; }
-void render_settings_set_sleep(int choice) { g_set_sleep = choice; }
+void render_settings_set_sleep(int choice) {
+#if defined(CONFIG_POCKET_TANK_CYD_320X240) && CONFIG_POCKET_TANK_CYD_320X240
+    if (choice == SET_SLEEP_LIGHT) choice = SET_SLEEP_SCREEN;  /* defensive: never display a hidden LIGHT value on this board */
+#endif
+    g_set_sleep = choice;
+}
 
 static void set_row(ctx_t *c, int row_y, const char *label, const char *const names[], int n, int chosen) {
     draw_text(c, SET_LABEL_X, row_y, UI_TEXT(2), MSP_TEAL, label);
@@ -8635,13 +8645,13 @@ void render_settings(const tank_t *t, uint16_t *fb, int stride, int bright_pct, 
     {
         int ch = tank_light_choice(t), y = SET_SEG_Y(SET_ROW3_Y);
         int bx = SET_SEG_X + SET_ARW_W + UI(4), bw = SET_SPAN_W - 2 * (SET_ARW_W + UI(4));
-        draw_text(&c, SET_LABEL_X, SET_ROW3_Y, UI_TEXT(2), MSP_TEAL, "ปิดไฟ");
+        draw_text(&c, SET_LABEL_X, SET_ROW3_Y, UI_TEXT(2), MSP_TEAL, "ไฟตู้ปลา");
         set_arrow(&c, SET_SEG_X, y, false, ch > 0);
         button(&c, bx, y, bw, SET_SEG_H, MSP_TEAL, MSP_TEAL, "", UI_TEXT(2));
         draw_text(&c, bx + (bw - text_w(SET_LIGHT[ch], UI_TEXT(2))) / 2, y + (SET_SEG_H - 7 * UI_TEXT(2)) / 2, UI_TEXT(2), MSP_INK, SET_LIGHT[ch]);
         set_arrow(&c, SET_SEG_X + SET_SPAN_W - SET_ARW_W, y, true, ch < LIGHT_IDLE_N);
     }
-    set_row(&c, SET_ROW4_Y, "ให้อาหารเอง", SET_FEED, 2, t->autofeed_off ? 1 : 0);
+    set_row(&c, SET_ROW4_Y, "ให้อาหารอัตโนมัติ", SET_FEED, 2, t->autofeed_off ? 1 : 0);
 #if TANK_WORN
     /* SCREEN (2026-10-02): the way up of a watch worn either way round - TURNED
        for buttons toward the elbow. The picture turns as the finger lifts. */
@@ -8667,7 +8677,7 @@ void render_settings(const tank_t *t, uint16_t *fb, int stride, int bright_pct, 
 #ifdef CONFIG_POCKET_TANK_320X240
     /* (this fork) the SLEEP row under it, IMU or not: what the ways into
        sleep do. A deepsleep build has no choice to offer and no row. */
-    if (g_set_sleep >= 0) set_row(&c, SET_ROW6_Y, "หลับ", SET_SLEEP, 3, g_set_sleep);
+    if (g_set_sleep >= 0) set_row(&c, SET_ROW6_Y, "พักเครื่อง", SET_SLEEP, SET_SLEEP_OPTION_COUNT, g_set_sleep);
 #endif
 #endif
     /* the firmware version, hugging the bottom left of the frame (6 px up,
@@ -8755,8 +8765,11 @@ int render_settings_tap(float x, float y, int *value) {
         *value = 0; return SET_TAP_ROTATE;
     }
     if (y >= SET_SEG_Y(SET_ROW6_Y) - UI(12) && y < SET_FOOT_Y - UI(4)) {
-        if (seg < 0 || g_set_sleep < 0) return SET_TAP_NONE;
-        *value = seg; return SET_TAP_SLEEP;      /* three segments, as BRIGHTNESS: SET_SLEEP_* */
+        /* Do not let the unused third segment on the CYD select SCREEN by accident. */
+        if (g_set_sleep < 0 || x >= SET_SEG_X + (SET_SLEEP_OPTION_COUNT - 1) * SET_SEG_DX + SET_SEG_W + UI(2)) return SET_TAP_NONE;
+        int sleep_seg = set_segment(x, SET_SLEEP_OPTION_COUNT);
+        if (sleep_seg < 0) return SET_TAP_NONE;
+        *value = sleep_seg; return SET_TAP_SLEEP;
     }
 #else
     if (y >= SET_SEG_Y(SET_ROW5_Y) - 12 && y < SET_FOOT_Y - 4) {

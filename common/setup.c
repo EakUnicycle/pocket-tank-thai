@@ -919,7 +919,7 @@ void render_setup(const tank_t *t, uint16_t *fb, int stride, float clock) {
         }
         y += SETUP_FAM_ROW_DY;
         render_text(fb, stride, SETUP_FAM_LABEL_X, y, UI_TEXT(2), C_CAPT, "พ่อแม่");
-        if (shop) render_text(fb, stride, vx, y, UI_TEXT(2), C_CAPT, "ไม่มีในร้าน");
+        if (shop) render_text(fb, stride, vx, y, UI_TEXT(2), C_CAPT, "ไม่มีข้อมูลพ่อแม่");
         else {
             render_text(fb, stride, vx, y, UI_TEXT(2), ca, na);
             render_text(fb, stride, vx + render_text_w(na, UI_TEXT(2)) + UI(16), y, UI_TEXT(2), cb, nb);
@@ -931,12 +931,12 @@ void render_setup(const tank_t *t, uint16_t *fb, int stride, float clock) {
         text_c(fb, stride, CX, SETUP_Y + UI(22), UI_TEXT(3), C_TEXT, "วิธีดูแลพวกมัน");
         static const char *const ls[] = {
             "แตะผิวน้ำเพื่อให้อาหาร",
-            "กดนิ้วค้างไว้ให้มันมาหา",
-            "แตะที่ปลาเพื่อดูอาการ",
-            "ลากนิ้วเช็ดตะไคร่บนจอ",
-            "ปัดผ่านหญ้าเพื่อตัดแต่ง",
-            "แตะสองครั้งเพื่อปิดไฟ",
-            "มันเลือกเอง คุณดูแล",
+            "วางนิ้วค้างไว้ให้ปลาว่ายเข้ามา",
+            "แตะปลาเพื่อดูข้อมูล",
+            "ลากนิ้วบนกระจกเพื่อเช็ดตะไคร่",
+            "ลากนิ้วผ่านยอดหญ้าเพื่อตัดแต่ง",
+            "แตะสองครั้งเพื่อสลับไฟตู้ปลา",
+            "ปลาเลือกพฤติกรรมเอง คุณคอยดูแล",
         };
         lines_c(fb, stride, SETUP_Y + UI(66), UI(24), C_CAPT, ls, 7);
         nav(fb, stride, false, "เริ่ม", true);
