@@ -16,27 +16,50 @@
 static const char *TAG = "sleep";
 /* the build's Kconfig mode, the factory default: what the tank does until
    the keeper picks a segment */
-#if CONFIG_POCKET_TANK_SLEEP_NONE
-#define SLEEP_SETTING_DEFAULT SET_SLEEP_NEVER
-#elif CONFIG_POCKET_TANK_SLEEP_SCREEN
-#define SLEEP_SETTING_DEFAULT SET_SLEEP_SCREEN
+#if defined(CONFIG_POCKET_TANK_CYD_320X240) && CONFIG_POCKET_TANK_CYD_320X240
+    /* ES3C28P: LIGHT remains in the engine but is not offered until users can
+       enter sleep conveniently with the board inside its case. */
+    #if CONFIG_POCKET_TANK_SLEEP_NONE
+    #define SLEEP_SETTING_DEFAULT SET_SLEEP_NEVER
+    #else
+    #define SLEEP_SETTING_DEFAULT SET_SLEEP_SCREEN
+    #endif
 #else
-#define SLEEP_SETTING_DEFAULT SET_SLEEP_LIGHT
+    #if CONFIG_POCKET_TANK_SLEEP_NONE
+    #define SLEEP_SETTING_DEFAULT SET_SLEEP_NEVER
+    #elif CONFIG_POCKET_TANK_SLEEP_SCREEN
+    #define SLEEP_SETTING_DEFAULT SET_SLEEP_SCREEN
+    #else
+    #define SLEEP_SETTING_DEFAULT SET_SLEEP_LIGHT
+    #endif
 #endif
 static int s_choice = SLEEP_SETTING_DEFAULT;
 static bool s_saved;                     /* s_choice came from NVS or the row, not from the build */
 
 static bool valid(int choice) {
-    if (choice == SET_SLEEP_NEVER || choice == SET_SLEEP_SCREEN || choice == SET_SLEEP_LIGHT) return true;
-    return false;
+#if defined(CONFIG_POCKET_TANK_CYD_320X240) && CONFIG_POCKET_TANK_CYD_320X240
+    return choice == SET_SLEEP_NEVER || choice == SET_SLEEP_SCREEN;
+#else
+    return choice == SET_SLEEP_NEVER || choice == SET_SLEEP_SCREEN || choice == SET_SLEEP_LIGHT;
+#endif
 }
 void sleep_setting_init(void) {
     nvs_handle_t h; uint8_t v;
     if (nvs_open("tank", NVS_READONLY, &h) != ESP_OK) return;
-    /* a value outside the row (written by a later build, or garbage) is no
-       choice at all: the build's default stands, and says so in the boot log */
-    if (nvs_get_u8(h, "sleep", &v) == ESP_OK && valid(v)) { s_choice = v; s_saved = true; }
+    esp_err_t err = nvs_get_u8(h, "sleep", &v);
     nvs_close(h);
+#if defined(CONFIG_POCKET_TANK_CYD_320X240) && CONFIG_POCKET_TANK_CYD_320X240
+    /* A saved LIGHT choice from an older CYD build is no longer exposed.
+       Preserve the user's choice as SCREEN, and persist the safe replacement. */
+    if (err == ESP_OK && v == SET_SLEEP_LIGHT) {
+        s_choice = SET_SLEEP_SCREEN; s_saved = true;
+        sleep_setting_save();
+        ESP_LOGW(TAG, "saved LIGHT choice migrated to SCREEN on ES3C28P");
+        return;
+    }
+#endif
+    /* An invalid/unsupported value leaves the build default in place. */
+    if (err == ESP_OK && valid(v)) { s_choice = v; s_saved = true; }
 }
 void sleep_setting_save(void) {
     /* only a choice the keeper made: the build's default is not written, so
