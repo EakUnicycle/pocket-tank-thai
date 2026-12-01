@@ -12,17 +12,15 @@
  * build's default is never written, so a later build with another default
  * still brings its own. With nothing saved it is the build's Kconfig sleep
  * mode, which is therefore only the factory default: none is NEVER, screen
- * is SCREEN, lightsleep is LIGHT. On the ES3C28P (CYD), LIGHT is deliberately
- * hidden from the settings row and an older saved LIGHT choice is migrated
- * to SCREEN; the LIGHT engine and numeric value remain for other boards.
+ * is SCREEN, lightsleep is LIGHT. All three runtime choices are available on
+ * both 320x240 boards; a saved LIGHT choice is retained on the ES3C28P too.
  *
  * deepsleep is a build choice only. A 320x240 board built for it has no
  * row, and neither has an AMOLED board (they choose at build time, as
  * upstream does): there SLEEP_SETTING_ROW is not defined, sleep_setting() is
  * -1 and the rest does nothing. The row was the CYD's alone until
- * 2026-10-08; it is every 320x240 board's since, the dark with it. The
- * CYD offers NEVER and SCREEN; the Touch-LCD-2 continues to offer all three
- * choices, including LIGHT. */
+ * 2026-10-08; it is every 320x240 board's since, the dark with it. Both
+ * 320x240 boards offer NEVER, SCREEN and LIGHT. */
 #ifndef SLEEP_SETTING_H
 #define SLEEP_SETTING_H
 #include <stdbool.h>

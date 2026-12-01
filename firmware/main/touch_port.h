@@ -16,17 +16,18 @@ void touch_port_show_milestones(bool on);
 void touch_port_dismiss(void);    /* drop the card and the page: a flow (the birth flow) took the glass */
 void touch_port_set_inverted(bool inverted);   /* mirror coords when the screen is flipped */
 void touch_port_set_quarter(int q);            /* ... or turned a quarter at a time (tank_orient; 0.3.9.3) */
-/* reset confirm prompt (render_confirm_reset): opened by main.c's chord -
- * BOOT held, then a finger lands on the glass - or the director's `reset`.
- * While it is up every other gesture is swallowed; a press AND release on
- * the same button answers it, and it answers NO by itself after 20 s (or
- * when the tank goes to sleep). The answer is one-shot: main.c takes it
- * once per frame and a YES wipes the tank. */
+/* reset confirmation: opened by main.c's BOOT chord (held 5 s, then a tap)
+ * or the director's `reset`. YES / NO swallows every other gesture; a press
+ * and release on the same button answers it. NO is automatic after 20 s or
+ * when the tank goes to sleep. On the ES3C28P, YES opens a separate credit
+ * page with no timeout; its next screen tap hands main.c the one-shot +1.
+ * Other boards retain their existing immediate YES -> reset behavior. */
 void touch_port_confirm_open(void);
-bool touch_port_confirm_answer(int ans);       /* +1 yes / -1 no; false = no prompt up */
-bool touch_port_confirm_up(void);
-float touch_port_confirm_frac(void);           /* time left before it gives up, 1 -> 0 */
-int  touch_port_confirm_take(void);            /* +1 / -1 once, then 0 */
+bool touch_port_confirm_answer(int ans);       /* +1 yes / -1 no; once YES opens credits, NO cannot cancel it */
+bool touch_port_confirm_up(void);              /* YES/NO prompt or the ES3C28P credit page */
+bool touch_port_confirm_credit_up(void);       /* credit page only; wait for the next tap */
+float touch_port_confirm_frac(void);           /* YES/NO timeout, 1 -> 0; credit has no timeout */
+int  touch_port_confirm_take(void);            /* +1 / -1 once, then 0; YES arrives after credit tap on ES3C28P */
 bool touch_port_pressed_since(int64_t us);     /* a finger is down and landed after `us` */
 /* the settings page (2026-09-15): opened from the milestones page's SETTINGS
  * button; a tap on a segment is handed to main as SET_TAP_BRIGHT / _VOLUME

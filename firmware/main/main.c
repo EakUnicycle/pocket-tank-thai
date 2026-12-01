@@ -1657,8 +1657,10 @@ static void tank_task(void *arg) {
                 render_touch_lock_hint(fb[cur], TANK_W);
             if (setup_active())                  /* first-run setup: over the tank, under the prompt */
                 render_setup(&tank, fb[cur], TANK_W, tank.clock);
-            if (touch_port_confirm_up())         /* reset prompt: over everything, fish still swim */
-                render_confirm_reset(fb[cur], TANK_W, touch_port_confirm_frac());
+            if (touch_port_confirm_up()) {       /* reset prompt / credit page: over everything, fish still swim */
+                if (touch_port_confirm_credit_up()) render_confirm_credit(fb[cur], TANK_W);
+                else render_confirm_reset(fb[cur], TANK_W, touch_port_confirm_frac());
+            }
             if (loading) {                       /* (over everything: the whole frame) */
                 if (boot_show_on()) {
                     int ln = render_grass_loop_n();

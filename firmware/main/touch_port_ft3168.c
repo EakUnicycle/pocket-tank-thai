@@ -53,7 +53,7 @@ static float s_lx, s_ly;                          /* LAST touched position (rele
 static float s_fx[N_FISH_MAX], s_fy[N_FISH_MAX];  /* fish positions at press time */
 static int s_sel = -1; static int64_t s_sel_us;   /* tapped fish -> stats card */
 static bool s_ms;                                 /* milestones page up (its CLOSE button ends it) */
-static bool s_cf; static int64_t s_cf_us; static int s_cf_ans;   /* reset confirm prompt */
+static bool s_cf, s_credit; static int64_t s_cf_us; static int s_cf_ans;   /* reset prompt, then (CYD) a no-timeout credit page */
 static bool s_set;                                /* settings page up (CLOSE returns to the milestones page) */
 static bool s_shop;                               /* the shop page up (CLOSE returns to the milestones page) */
 static bool s_back;                               /* the settings page's CLOSE just brought the milestones page back: that
@@ -632,7 +632,7 @@ void touch_port_poll(tank_t *t) {
         return;
     }
     bool su = setup_active();                                /* before the touch: BEGIN's release is not a tank tap */
-    if (s_set && !s_cf && !su) {                             /* the settings page owns the glass: segments, LIGHTS OUT's arrows, CLOSE */
+    if (s_set && !s_cf && !s_credit && !su) {                             /* the settings page owns the glass: segments, LIGHTS OUT's arrows, CLOSE */
         int v = 0, r = render_settings_touch(t, tx, ty, touched, &v);
         if (r && r != SET_TAP_BRIGHT_LIVE) ESP_LOGI(TAG, "settings: %s %d", r == SET_TAP_CLOSE ? "CLOSE" : r == SET_TAP_BRIGHT ? "brightness" : r == SET_TAP_VOLUME ? "volume"
                                                   : r == SET_TAP_LIGHT ? "lights out" : r == SET_TAP_SCREEN ? "screen (1 = turned)"
@@ -644,19 +644,19 @@ void touch_port_poll(tank_t *t) {
         else if (r == SET_TAP_BRIGHT || r == SET_TAP_BRIGHT_LIVE || r == SET_TAP_VOLUME || r == SET_TAP_LIGHT || r == SET_TAP_IDLE || r == SET_TAP_FEED || r == SET_TAP_ROTATE
                  || r == SET_TAP_FLIP || r == SET_TAP_SLEEP) { s_set_what = r; s_set_val = v; }   /* FLIP, SLEEP: the 320x240 boards' rows */
     }
-    if (adv_up() && !s_cf && !su) {                          /* the ADVANCED page (0.3.9.2): its taps, the crosses, the check */
+    if (adv_up() && !s_cf && !s_credit && !su) {                          /* the ADVANCED page (0.3.9.2): its taps, the crosses, the check */
         int r = adv_touch(tx, ty, touched, s_q);
         if (r == ADV_ACT_BACK) { s_set = true; s_back = true; ESP_LOGI(TAG, "advanced: BACK -> settings"); }
         else if (r == ADV_ACT_TICK) tank_emit(TEV_WHEEL_TICK, -1);
         else if (r) s_adv_act = r;                           /* main saves it (and tells the charger) */
     }
-    if (s_upd && !s_cf && !su) {                             /* the UPDATES page: CHECK (main restarts), FORGET, CLOSE */
+    if (s_upd && !s_cf && !s_credit && !su) {                             /* the UPDATES page: CHECK (main restarts), FORGET, CLOSE */
         int r = updates_page_touch(tx, ty, touched);
         if (r == UPD_TAP_CLOSE) { s_upd = false; s_set = true; s_back = true; ESP_LOGI(TAG, "updates page: CLOSE -> settings"); }
         else if (r == UPD_TAP_CHECK) { s_upd_act = r; ESP_LOGI(TAG, "updates page: CHECK FOR UPDATES"); }
         else if (r == UPD_TAP_FORGET) ESP_LOGI(TAG, "updates page: network forgotten");
     }
-    if (su && !s_cf) {
+    if (su && !s_cf && !s_credit) {
         bool birth = setup_is_birth(), rename = setup_is_rename(); int who = setup_fish(), place = setup_item();
         setup_touch(t, tx, ty, touched);                     /* taps and the letter wheel, classified in setup.c */
         if (!setup_active()) {
@@ -669,7 +669,7 @@ void touch_port_poll(tank_t *t) {
     }
     { int rf = setup_take_renamed();                         /* a rename closed (2026-10-01): back to the milestones page, the fish's card up */
       if (rf >= 0) { s_ms = true; s_set = false; s_shop = false; s_sel = -1; render_milestones_show_fish(t, rf); } }
-    bool modal = s_ms || s_set || s_shop || s_cf || su || s_bat || s_upd || s_shelf || adv_up();   /* a page or a prompt owns the glass */
+    bool modal = s_ms || s_set || s_shop || s_cf || s_credit || su || s_bat || s_upd || s_shelf || adv_up();   /* a page or a prompt owns the glass */
     if (touched) {                                           /* stroke = wipe/slash, reaching the glass (stroke_point above) */
         float dx, dy; stroke_point(!s_down, tx, ty, &dx, &dy);
         if (!s_down) { s_dx0 = s_dx1 = dx; s_frames = 0; s_raw_px = x[0]; s_raw_py = y[0]; }
@@ -704,6 +704,13 @@ void touch_port_poll(tank_t *t) {
                                            even the tap that opened it (it began before) */
             int h = s_press_us > s_cf_us ? render_confirm_hit(s_px, s_py) : 0;
             if (h && h == render_confirm_hit(s_lx, s_ly)) touch_port_confirm_answer(h);
+            goto released;
+        }
+        if (s_credit) {                 /* the ES3C28P credit page waits indefinitely; one separate tap starts the reset */
+            if (held_us >= 0 && held_us < 350000 && dx * dx + dy * dy < 24 * 24) {
+                s_credit = false; s_cf_ans = 1;
+                ESP_LOGW(TAG, "credit page acknowledged: starting factory reset");
+            }
             goto released;
         }
         if (su) {                       /* the setup had the glass (setup_touch above); just the log:
@@ -876,16 +883,32 @@ int  touch_port_take_update(void) { int r = s_upd_act; s_upd_act = 0; return r; 
 
 /* ---- reset confirm prompt ---- */
 void touch_port_confirm_open(void) {
-    s_cf = true; s_cf_us = esp_timer_get_time(); s_cf_ans = 0;
+    /* Once YES has been accepted, no second prompt may replace the credit page. */
+    if (s_credit) return;
+    s_cf = true; s_credit = false; s_cf_us = esp_timer_get_time(); s_cf_ans = 0;
     s_sel = -1; s_ms = false; s_set = false; s_shop = false; s_bat = false; s_upd = false; render_shop_leave();   /* it replaces the card / the pages */
     ESP_LOGI(TAG, "reset prompt up (YES / NO on the glass; NO by itself in %d s)", (int)(CONFIRM_TIMEOUT_US / 1000000));
 }
 bool touch_port_confirm_answer(int ans) {
+    if (ans > 0) {
+        if (!s_cf) return false;
+#if defined(CONFIG_POCKET_TANK_CYD_320X240) && CONFIG_POCKET_TANK_CYD_320X240
+        s_cf = false; s_credit = true; s_cf_ans = 0;
+        ESP_LOGI(TAG, "reset confirmed: credit page up; waiting for a separate tap");
+#else
+        s_cf = false; s_cf_ans = 1;
+#endif
+        return true;
+    }
+    /* YES is irreversible: sleep/power/shelf paths may send a NO to dismiss
+       an open prompt, but they must not dismiss the already-confirmed credit page. */
+    if (s_credit) return true;
     if (!s_cf) return false;
-    s_cf = false; s_cf_ans = ans > 0 ? 1 : -1;
+    s_cf = false; s_cf_ans = -1;
     return true;
 }
-bool  touch_port_confirm_up(void)   { return s_cf; }
+bool  touch_port_confirm_up(void)        { return s_cf || s_credit; }
+bool  touch_port_confirm_credit_up(void) { return s_credit; }
 float touch_port_confirm_frac(void) {
     if (!s_cf) return 0;
     float f = 1.0f - (esp_timer_get_time() - s_cf_us) / (float)CONFIRM_TIMEOUT_US;
