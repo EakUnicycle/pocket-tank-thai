@@ -32,7 +32,6 @@ CONFIG_POCKET_TANK_IMU_QMI8658_OUT_NEGATIVE=y
 # says NEVER).
 CONFIG_POCKET_TANK_IMU_FACE_DOWN_SLEEP=y
 # SLEEP defaults to SCREEN on the ES3C28P: the display/backlight turn off
-# while the CPU remains awake. LIGHT is retained in the sleep engine but is
-# hidden from this board's settings UI until entering sleep is practical in a case.
-# A saved LIGHT choice from an older build is migrated to SCREEN at boot.
+# while the CPU remains awake. The settings UI also offers NEVER and LIGHT;
+# LIGHT enters the ESP32-S3 light-sleep path between wake checks.
 CONFIG_POCKET_TANK_SLEEP_SCREEN=y
