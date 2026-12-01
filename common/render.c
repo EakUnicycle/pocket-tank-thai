@@ -7354,6 +7354,44 @@ void render_confirm_reset(uint16_t *fb, int stride, float frac) {
     int fw = (int)(bw * frac + 0.5f);
     if (fw > 0) rect_fill(&c, bx, by, fw, 3, 0x9fd8e2);
 }
+void render_confirm_credit(uint16_t *fb, int stride) {
+    ctx_t c = ctx_page(fb, stride);
+    const int X = UI(4), Y = UI(6), W = PAGE_W - 2 * UI(4), H = PAGE_H - 2 * UI(6);
+    rect_fill(&c, X, Y, W, H, 0x04141a);
+    rect_edge(&c, X, Y, W, H, 0x9fd8e2);
+    rect_edge(&c, X + 1, Y + 1, W - 2, H - 2, 0x1c2f36);
+
+    /* Keep the supplied credit wording and line breaks verbatim. On the
+       ES3C28P's 292 px page the longest line is 257 px at the 1x pixel font;
+       centering it leaves a small, even margin inside the frame. */
+    static const char *const lines[] = {
+        "Based on:",
+        "- Pocket Tank by Strato Doumanis",
+        "- Pocket Tank CYD Port by Leonid Moiseichuk",
+        "",
+        "Modified by:",
+        "- old_tiger_33@hotmail.com",
+        "",
+        "Additional changes:",
+        "- Hardware adaptation",
+        "- UI improvements",
+        "- Performance optimization",
+        "",
+        "Original copyrights and licenses",
+        "remain with their respective owners."
+    };
+    const int scale = 1;
+    const int pitch = UI(18);
+    int y = Y + UI(16);
+    for (size_t i = 0; i < sizeof lines / sizeof lines[0]; i++, y += pitch) {
+        if (!lines[i][0]) continue;
+        uint32_t color = (i == 0 || i == 4 || i == 7) ? 0x9fd8e2 : 0xffffff;
+        int x = (PAGE_W - text_w(lines[i], scale)) / 2;
+        draw_text(&c, x, y, scale, color, lines[i]);
+    }
+    const char *hint = "แตะหน้าจอเพื่อเริ่มรีเซ็ต";
+    draw_text(&c, (PAGE_W - text_w(hint, UI_TEXT(1))) / 2, PAGE_H - UI(25), UI_TEXT(1), 0x9fd8e2, hint);
+}
 int render_confirm_hit(float x, float y) {
     x -= PAGE_X; y -= PAGE_Y;                    /* the page's own coordinates */
     const int m = UI(10);                               /* a fingertip's slop around each button */
@@ -8509,8 +8547,16 @@ void render_sd_toast(const tank_t *t, uint16_t *fb, int stride) {
  * a bit bright"). */
 /* (the page's numbers, SET_*: render.h) */
 static const char *const SET_VOLUME[3] = { "ปิด", "เบา", "ปกติ" };
+#if defined(CONFIG_POCKET_TANK_CYD_320X240) && CONFIG_POCKET_TANK_CYD_320X240
+/* ES3C28P: the confusing double-tap choice is hidden from the settings UI.
+   Existing MANUAL saves remain intact and appear as "ไม่ตั้งเวลา"; the right
+   arrow moves from there to the first automatic idle interval. */
+static const char *const SET_LIGHT[LIGHT_IDLE_N] = {
+    "5 วิ", "15 วิ", "30 วิ", "1 นาที", "3 นาที", "5 นาที", "10 นาที", "30 นาที" };
+#else
 static const char *const SET_LIGHT[LIGHT_IDLE_N + 1] = { "แตะ 2 ครั้ง",   /* MANUAL, the default: the row says how the light is worked */
     "5 วิ", "15 วิ", "30 วิ", "1 นาที", "3 นาที", "5 นาที", "10 นาที", "30 นาที" };
+#endif
 static const char *const SET_FEED[2]   = { "เปิด", "ปิด" };          /* AUTO FEED: on / off */
 #if TANK_WORN
 static const char *const SET_SCREEN[2] = { "NORMAL", "TURNED" };   /* the default first */
@@ -8520,24 +8566,19 @@ static const char *const SET_SCREEN[2] = { "NORMAL", "TURNED" };   /* the defaul
    (SET_TAP_SLEEP) */
 #ifdef CONFIG_POCKET_TANK_320X240
 static const char *const SET_FLIP[2] = { "ตั้งตรง", "พลิก" };
-#if defined(CONFIG_POCKET_TANK_CYD_320X240) && CONFIG_POCKET_TANK_CYD_320X240
-#define SET_SLEEP_OPTION_COUNT 2  /* LIGHT is kept in firmware but hidden on the CYD until entry is practical in a case */
-#else
 #define SET_SLEEP_OPTION_COUNT 3
+#if defined(CONFIG_POCKET_TANK_CYD_320X240) && CONFIG_POCKET_TANK_CYD_320X240
+static const char *const SET_SLEEP[3] = { "ไม่พัก", "พักจอ", "พักซีพียู" };   /* ES3C28P: NEVER / SCREEN / LIGHT */
+#else
+static const char *const SET_SLEEP[3] = { "ไม่พัก", "จอดับ", "ประหยัดไฟ" };   /* other boards keep their existing wording */
 #endif
-static const char *const SET_SLEEP[3] = { "ไม่พัก", "จอดับ", "ประหยัดไฟ" };   /* SET_SLEEP_* values stay 0 / 1 / 2 */
 #endif
 static bool g_set_flipped;                                       /* the SCREEN row's state, from the platform */
 static bool g_set_imu;                                           /* an IMU answered */
 static int g_set_sleep = -1;                                     /* the SLEEP row's choice, SET_SLEEP_*; -1: no row (deepsleep) */
 void render_settings_set_flip(bool flipped) { g_set_flipped = flipped; }
 void render_settings_set_imu(bool imu) { g_set_imu = imu; }
-void render_settings_set_sleep(int choice) {
-#if defined(CONFIG_POCKET_TANK_CYD_320X240) && CONFIG_POCKET_TANK_CYD_320X240
-    if (choice == SET_SLEEP_LIGHT) choice = SET_SLEEP_SCREEN;  /* defensive: never display a hidden LIGHT value on this board */
-#endif
-    g_set_sleep = choice;
-}
+void render_settings_set_sleep(int choice) { g_set_sleep = choice; }
 
 static void set_row(ctx_t *c, int row_y, const char *label, const char *const names[], int n, int chosen) {
     draw_text(c, SET_LABEL_X, row_y, UI_TEXT(2), MSP_TEAL, label);
@@ -8645,11 +8686,25 @@ void render_settings(const tank_t *t, uint16_t *fb, int stride, int bright_pct, 
     {
         int ch = tank_light_choice(t), y = SET_SEG_Y(SET_ROW3_Y);
         int bx = SET_SEG_X + SET_ARW_W + UI(4), bw = SET_SPAN_W - 2 * (SET_ARW_W + UI(4));
+        const char *label;
+        bool can_prev, can_next;
         draw_text(&c, SET_LABEL_X, SET_ROW3_Y, UI_TEXT(2), MSP_TEAL, "ไฟตู้ปลา");
-        set_arrow(&c, SET_SEG_X, y, false, ch > 0);
+#if defined(CONFIG_POCKET_TANK_CYD_320X240) && CONFIG_POCKET_TANK_CYD_320X240
+        /* Choice 0 is the existing hidden MANUAL state, not a selectable
+           item. Show that no automatic idle timer is set; never expose the
+           double-tap wording or let the left arrow return to MANUAL. */
+        label = ch == 0 ? "ไม่ตั้งเวลา" : SET_LIGHT[ch - 1];
+        can_prev = ch > 1;
+        can_next = ch < LIGHT_IDLE_N;
+#else
+        label = SET_LIGHT[ch];
+        can_prev = ch > 0;
+        can_next = ch < LIGHT_IDLE_N;
+#endif
+        set_arrow(&c, SET_SEG_X, y, false, can_prev);
         button(&c, bx, y, bw, SET_SEG_H, MSP_TEAL, MSP_TEAL, "", UI_TEXT(2));
-        draw_text(&c, bx + (bw - text_w(SET_LIGHT[ch], UI_TEXT(2))) / 2, y + (SET_SEG_H - 7 * UI_TEXT(2)) / 2, UI_TEXT(2), MSP_INK, SET_LIGHT[ch]);
-        set_arrow(&c, SET_SEG_X + SET_SPAN_W - SET_ARW_W, y, true, ch < LIGHT_IDLE_N);
+        draw_text(&c, bx + (bw - text_w(label, UI_TEXT(2))) / 2, y + (SET_SEG_H - 7 * UI_TEXT(2)) / 2, UI_TEXT(2), MSP_INK, label);
+        set_arrow(&c, SET_SEG_X + SET_SPAN_W - SET_ARW_W, y, true, can_next);
     }
     set_row(&c, SET_ROW4_Y, "ให้อาหารอัตโนมัติ", SET_FEED, 2, t->autofeed_off ? 1 : 0);
 #if TANK_WORN
@@ -8765,7 +8820,7 @@ int render_settings_tap(float x, float y, int *value) {
         *value = 0; return SET_TAP_ROTATE;
     }
     if (y >= SET_SEG_Y(SET_ROW6_Y) - UI(12) && y < SET_FOOT_Y - UI(4)) {
-        /* Do not let the unused third segment on the CYD select SCREEN by accident. */
+        /* Accept taps only within the three SLEEP segments shown on 320x240 boards. */
         if (g_set_sleep < 0 || x >= SET_SEG_X + (SET_SLEEP_OPTION_COUNT - 1) * SET_SEG_DX + SET_SEG_W + UI(2)) return SET_TAP_NONE;
         int sleep_seg = set_segment(x, SET_SLEEP_OPTION_COUNT);
         if (sleep_seg < 0) return SET_TAP_NONE;
@@ -8801,8 +8856,17 @@ int render_settings_touch(tank_t *t, float x, float y, bool down, int *value) {
         float dx = x - s_set_px, dy = y - s_set_py;
         if (h == s_set_hit && dx * dx + dy * dy < 24 * 24) {
             if (h == SET_HIT_LIGHT_PREV || h == SET_HIT_LIGHT_NEXT) {   /* one choice along; either way the light comes on */
-                int was = tank_light_choice(t), now = was + (h == SET_HIT_LIGHT_NEXT ? 1 : -1);
+                int was = tank_light_choice(t);
+#if defined(CONFIG_POCKET_TANK_CYD_320X240) && CONFIG_POCKET_TANK_CYD_320X240
+                /* ES3C28P: 0 is the hidden MANUAL state. It can move only
+                   forward to AUTO's first interval; AUTO cannot move back to it. */
+                int now = h == SET_HIT_LIGHT_NEXT ? (was == 0 ? 1 : was + 1) : was - 1;
+                bool allowed = h == SET_HIT_LIGHT_NEXT ? was < LIGHT_IDLE_N : was > 1;
+                if (allowed && now >= 1 && now <= LIGHT_IDLE_N) {
+#else
+                int now = was + (h == SET_HIT_LIGHT_NEXT ? 1 : -1);
                 if (now >= 0 && now <= LIGHT_IDLE_N) {
+#endif
                     tank_light_choice_set(t, now); tank_emit(TEV_WHEEL_TICK, -1); progression_settings_changed();
                     if ((was == 0) != (now == 0)) { r = SET_TAP_LIGHT; *value = now != 0; }
                     else { r = SET_TAP_IDLE; *value = t->light_idle_s; }
