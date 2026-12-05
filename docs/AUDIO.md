@@ -102,12 +102,12 @@ Tiers are build order. Tier 1 alone is a shippable feature.
 |---|---|---|
 | `tap` | any tap on the glass that is not a feed | tiny, dry, ~60 ms |
 | `feed` | surface tap / pellets drop (`tank_feed`) | a plink or splash; once per drop, not per pellet |
-| `light_on`, `light_off` | the light flipping: MANUAL (default) = the double-tap; AUTO = a pick-up / touch after the idle time, and going idle | on rises, off falls |
+| `light_on`, `light_off` | the light flipping: MANUAL (default only on boards that offer it) = the double-tap; AUTO (the only mode on ES3C28P) = a pick-up / touch after the idle time, and going idle | on rises, off falls |
 | `wipe` | algae squeegee stroke engaged | soft, loopable while the stroke moves? v1: one cue per stroke |
 | `snip` | a frond cut (`veg_cut` returns > 0) | one per cut, rate-limited 150 ms |
 | `card_open`, `card_close` | stats card up / dismissed | quiet |
 | `wheel_tick`, `confirm` | setup and birth-flow letter wheel detent, YES/confirm | tick must be < 40 ms; the wheel spins fast |
-| `bubbles_loop` | the setup's bubble-placement page (`SETUP_PG_BUBBLES`) is up | a LOOP, not a one-shot: starts when the page opens, loops seamlessly while the keeper drags the column, stops with a 50 ms fade when the page is left. The only looping voice in the design; the mixer needs a loop flag and a crossfaded loop point (section 5) |
+| `bubbles_loop` | the setup's main-bubble-column placement page (`SETUP_PG_BUBBLES`) is up | a LOOP, not a one-shot: starts when the page opens, loops seamlessly while the keeper drags the main bubble column, stops with a 50 ms fade when the page is left. The only looping voice in the design; the mixer needs a loop flag and a crossfaded loop point (section 5) |
 
 **Tier 2 — fish moments**
 
@@ -116,7 +116,7 @@ Tiers are build order. Tier 1 alone is a shippable feature.
 | `eat` | a fish takes a pellet | 2-4 variants, max one per 250 ms, pitch by stage (fry high, elder low) |
 | `spook` | 3-tap aggression fires, fish flee | once per spook episode, not per tap |
 | `investigate` | a long hold draws a fish over (trust earned) | gentle, once per hold |
-| `bubbles` | a fish reaches the column for play (`GOAL_VISIT_BUBBLES` arrival) | DEFERRED by Strato 2026-09-15 after the first listen: fish visit the column too often for a cue to mean anything. The event still fires; the id stays |
+| `bubbles` | a fish reaches the main bubble column for play (`GOAL_VISIT_BUBBLES` arrival) | DEFERRED by Strato 2026-09-15 after the first listen: fish visit the main bubble column too often for a cue to mean anything. The event still fires; the id stays |
 | `beg` | a hungry fish begging at the glass | DEFERRED by Strato 2026-09-15; if it comes back: very quiet, cooldown 30 s per fish, never at night |
 
 **Tier 3 — progression and system**
@@ -198,7 +198,7 @@ void audio_port_sleep(void);                          // amp low, codec down, AL
   the read index, and `audio_port_stop(id)` fades it out over 50 ms. A
   looping voice keeps the codec and amp up for as long as it runs, which
   is fine: it only exists inside the setup flow, on the charger or not,
-  for the seconds it takes to place the column.
+  for the seconds it takes to place the main bubble column.
 - **Power sequence** on the first cue after silence:
   ALDO1 on -> ES8311 up (the `espressif/es8311` registry component has the
   init sequence; MCLK 256 fs = 4.096 MHz) -> I2S TX with zeros ~20 ms ->
@@ -219,7 +219,7 @@ void audio_port_sleep(void);                          // amp low, codec down, AL
   of 6 cues per second (excess dropped, never queued late).
 - **Light off:** no change - a dark tank sounds like a lit one (0.3.7).
   Until then Tier 2 cues were muted and Tier 1 played at -12 dB, a rule from
-  the idle day/night cycle that outlived it: since the double-tap the light
+  the idle day/night cycle that outlived it: since the double-tap on boards with MANUAL the light
   is the keeper's choice while watching (Strato 2026-10-18: eating and the
   hold-approach went silent). Drowse/sleep: nothing, and `audio_port_sleep()`
   runs before the sleep call.

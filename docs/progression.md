@@ -241,19 +241,21 @@ was before.
 
 ## Light discipline / sleep
 
-- **The keeper runs the light (2026-09-15).** By default (settings LIGHTS
-  OUT = MANUAL) the light stays on until a double-tap on the glass turns it
-  off, and another turns it on; that state is saved. The 240 s day/night
-  cycle is gone (a saved override had frozen a tank in permanent day).
-  The keeper can opt into AUTO: then the light is on while the device is
-  handled - moved (the IMU's motion detector) or touched - and goes off
-  after the idle time (15 s by default, `tank_handled`). A tank left on the
-  desk goes dark and the fish sleep; a pick-up or a touch lights it.
+- **The keeper runs the light (2026-09-15).** On boards that offer MANUAL
+  (the historical default), the light stays on until a double-tap on the
+  glass turns it off, and another turns it on; that state is saved. The
+  ES3C28P is AUTO-only: it has no double-tap light command and uses the idle
+  timer. In AUTO the light is on while the device is handled - moved (the
+  IMU's motion detector) or touched - and goes off after the idle time
+  (15 s by default, `tank_handled`). A tank left on the desk goes dark and
+  the fish sleep; a pick-up or a touch lights it. A legacy ES3C28P MANUAL
+  save is migrated to AUTO while retaining its timer (15 s if absent).
   A setup page or prompt holds
   the light on (`hold_light`); the director's `light` / `auto` are the only
   override, never saved. The settings page's LIGHTS OUT is one row since
-  0.3.2: a value between two arrows, DOUBLE-TAP (MANUAL, the default:
-  `light_manual_off`, saved) and then AUTO (`light_auto`, the idle rule)
+  0.3.2: a value between two arrows; MANUAL / DOUBLE-TAP is offered only
+  on boards that support it (`light_manual_off`, saved), followed by AUTO
+  (`light_auto`, the idle rule)
   after 5 s, 15 s, 30 s, 1, 3, 5, 10 or 30 min still (`LIGHT_IDLE_CHOICES`,
   `light_idle_s`; until 0.3.2 a swipeable number 5..999 s - a save from
   then keeps its seconds and shows as the nearest choice).

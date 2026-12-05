@@ -7,12 +7,12 @@ teacher data is missing.
 ## Why v4 (one data cycle, two wins)
 
 1. **Boredom.** Strato (2026-09-14): "the fish often seem to get stuck in loops
-   following_friend or playing in the bubble column ... they don't explore the
+   following_friend or playing at the main bubble column ... they don't explore the
    tank very much. They go from the bubbles, to sometimes the grasses, only
    drifting to get food." Measured causes:
    - the teacher's own taste: on every content state in the last prompt check
      (model/out/prompt_check.log) visit_bubbles was 50-67% of labels, so the
-     student parks a fed, calm fish at the column;
+     student parks a fed, calm fish at the main bubble column;
    - nothing in the line said how long the fish had been at it - `last` plus
      "keep the last goal while it makes sense" is pure hysteresis;
    - `explore` in tank.c was a 50 px wander target ahead of the nose: a random
