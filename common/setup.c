@@ -39,7 +39,7 @@ static bool  s_down;
 static float s_px, s_py;       /* press point */
 static float s_ly;             /* last y, for the wheel */
 static float s_acc;            /* vertical travel toward the next step */
-static bool  s_spun;           /* this press has turned the wheel (or moved the column): no tap on release */
+static bool  s_spun;           /* this press has turned the wheel (or moved the main bubble column): no tap on release */
 static bool  s_sell_armed;     /* the placement page's SELL tapped once (2026-09-24) */
 /* the legacy keyboards (setup.h, SETUP_KBD_*) */
 static int  s_kbd;             /* the name page's design: the wheel unless the director says otherwise */
@@ -416,13 +416,13 @@ void setup_touch(tank_t *t, float x, float y, bool down) {
         if (page_is_name() && h >= SETUP_HIT_SLOT0 && h < SETUP_HIT_SLOT0 + FISH_NAME_MAX)
             pick_slot(&t->fish[page_fish()], h - SETUP_HIT_SLOT0);   /* picked on touch: the drag turns it */
         if (s_page == SETUP_PG_BUBBLES && !h && y - PAGE_Y > SETUP_TOP_BTN_Y + SETUP_BTN_H + 8) {
-            tank_set_bubble_x(t, x); s_spun = true;         /* the column comes to the finger */
+            tank_set_bubble_x(t, x); s_spun = true;         /* the main bubble column comes to the finger */
         }
         if (s_page == SETUP_PG_PLACE && !h && y - PAGE_Y > place_y()) {
             tank_decor_set(t, s_item, x, tank_decor_z(t, s_item)); s_spun = true; s_moved = true;   /* the piece comes to the finger */
         }
     } else if (down && s_page == SETUP_PG_BUBBLES && s_spun) {
-        tank_set_bubble_x(t, x);                            /* ... and follows it */
+        tank_set_bubble_x(t, x);                            /* ... and the main bubble column follows it */
     } else if (down && s_page == SETUP_PG_PLACE && s_spun) {
         tank_decor_set(t, s_item, x, tank_decor_z(t, s_item)); s_moved = true;
     } else if (down && page_is_name()) {                /* the wheel: vertical travel spins the letter */
@@ -665,8 +665,8 @@ void render_setup(const tank_t *t, uint16_t *fb, int stride, float clock) {
         render_button(fb, stride, SETUP_MID_X, SETUP_BTN_Y, SETUP_BTN_W, SETUP_BTN_H, C_INNER, C_EDGE, "ต่อไป", UI_TEXT(2));
         dots(fb, stride, SETUP_Y + SETUP_H - UI(8));
     } else if (s_page == SETUP_PG_BUBBLES) {
-        /* the live tank with a stripe down the column: drag it anywhere */
-        text_c(fb, stride, CX, SETUP_Y + UI(10), UI_TEXT(2), C_CAPT, "วางฟองอากาศ");
+        /* the live tank with a stripe down the main bubble column: drag it anywhere */
+        text_c(fb, stride, CX, SETUP_Y + UI(10), UI_TEXT(2), C_CAPT, "เลือกตำแหน่งแนวฟองอากาศหลัก");
         nav(fb, stride, true, "ต่อ", false);
         int bx = (int)t->bubble_x - PAGE_X;
         render_rect_blend(fb, stride, bx - UI(22), SETUP_TOP_BTN_Y + SETUP_BTN_H + UI(10), UI(44), FLOOR - (SETUP_TOP_BTN_Y + SETUP_BTN_H + UI(10)), C_EDGE, 46);
@@ -919,7 +919,7 @@ void render_setup(const tank_t *t, uint16_t *fb, int stride, float clock) {
         }
         y += SETUP_FAM_ROW_DY;
         render_text(fb, stride, SETUP_FAM_LABEL_X, y, UI_TEXT(2), C_CAPT, "พ่อแม่");
-        if (shop) render_text(fb, stride, vx, y, UI_TEXT(2), C_CAPT, "ไม่มีในร้าน");
+        if (shop) render_text(fb, stride, vx, y, UI_TEXT(2), C_CAPT, "ไม่มีข้อมูลพ่อแม่");
         else {
             render_text(fb, stride, vx, y, UI_TEXT(2), ca, na);
             render_text(fb, stride, vx + render_text_w(na, UI_TEXT(2)) + UI(16), y, UI_TEXT(2), cb, nb);
@@ -929,15 +929,27 @@ void render_setup(const tank_t *t, uint16_t *fb, int stride, float clock) {
     } else {                                                        /* SETUP_PG_CARE */
         panel(fb, stride);
         text_c(fb, stride, CX, SETUP_Y + UI(22), UI_TEXT(3), C_TEXT, "วิธีดูแลพวกมัน");
+#if defined(CONFIG_POCKET_TANK_CYD_320X240) && CONFIG_POCKET_TANK_CYD_320X240
         static const char *const ls[] = {
             "แตะผิวน้ำเพื่อให้อาหาร",
-            "กดนิ้วค้างไว้ให้มันมาหา",
-            "แตะที่ปลาเพื่อดูอาการ",
-            "ลากนิ้วเช็ดตะไคร่บนจอ",
-            "ปัดผ่านหญ้าเพื่อตัดแต่ง",
-            "แตะสองครั้งเพื่อปิดไฟ",
-            "มันเลือกเอง คุณดูแล",
+            "วางนิ้วค้างไว้ให้ปลาว่ายเข้ามา",
+            "แตะปลาเพื่อดูข้อมูล",
+            "ลากนิ้วบนกระจกเพื่อเช็ดตะไคร่",
+            "ลากนิ้วผ่านยอดหญ้าเพื่อตัดแต่ง",
+            "ไฟตู้ปลาดับตามเวลาที่ตั้งไว้",
+            "ปลาเลือกพฤติกรรมเอง คุณคอยดูแล",
         };
+#else
+        static const char *const ls[] = {
+            "แตะผิวน้ำเพื่อให้อาหาร",
+            "วางนิ้วค้างไว้ให้ปลาว่ายเข้ามา",
+            "แตะปลาเพื่อดูข้อมูล",
+            "ลากนิ้วบนกระจกเพื่อเช็ดตะไคร่",
+            "ลากนิ้วผ่านยอดหญ้าเพื่อตัดแต่ง",
+            "แตะสองครั้งเพื่อสลับไฟตู้ปลา",
+            "ปลาเลือกพฤติกรรมเอง คุณคอยดูแล",
+        };
+#endif
         lines_c(fb, stride, SETUP_Y + UI(66), UI(24), C_CAPT, ls, 7);
         nav(fb, stride, false, "เริ่ม", true);
         dots(fb, stride, SETUP_Y + SETUP_H - UI(8));

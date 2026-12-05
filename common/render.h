@@ -433,13 +433,9 @@ void   render_set_decor_scratch(void *buf);
  * frame the live tank is showing (never over a page). */
 void render_sd_toast(const tank_t *t, uint16_t *fb, int stride);
 
-/* Reset confirm (2026-09-11): a modal panel over the live tank - "RESET
- * TANK?", what it costs, a NO and a YES button, and a bar draining toward
- * the timeout (frac 1 -> 0). The first text the renderer draws (a 5x7
- * pixel font, upper case). Drawn last, over the card / milestones page.
- * render_confirm_hit maps a tap in tank coordinates to a button (+1 YES,
- * -1 NO, 0 neither) so the device's touch port and the sim's mouse share
- * the geometry. */
+/* Reset confirmation: a modal YES / NO prompt and, on the ES3C28P, a
+ * separate credit page displayed after YES. The credit page waits without a
+ * timeout; a later screen tap lets main.c perform the reset. */
 #define RENDER_CONFIRM_X     UI(56)
 #define RENDER_CONFIRM_Y     UI(76)
 #define RENDER_CONFIRM_W     UI(336)
@@ -450,6 +446,7 @@ void render_sd_toast(const tank_t *t, uint16_t *fb, int stride);
 #define RENDER_CONFIRM_NO_X  (RENDER_CONFIRM_X + UI(24))
 #define RENDER_CONFIRM_YES_X (RENDER_CONFIRM_X + RENDER_CONFIRM_W - UI(24) - RENDER_CONFIRM_BTN_W)
 void render_confirm_reset(uint16_t *fb, int stride, float frac);
+void render_confirm_credit(uint16_t *fb, int stride);
 int  render_confirm_hit(float x, float y);
 
 /* Settings page (2026-09-15; the brightness row left the milestones page
@@ -459,10 +456,10 @@ int  render_confirm_hit(float x, float y);
  * tapped where wanted; VOLUME OFF / QUIET / NORMAL as segment buttons - tap
  * the one you want - then LIGHTS OUT, one row since
  * 0.3.2 (Strato: "takes up too much real estate ... condense it and give a
- * few options"): a value between two arrows, DOUBLE-TAP (MANUAL, the default:
- * the keeper's double-tap on the glass) and then AUTO after 5 SEC .. 30 MIN
- * still (LIGHT_IDLE_CHOICES); a tap on the row's left half steps back, on its
- * right half forward. Under it AUTO FEED ON / OFF (tank_t.autofeed_off) and,
+ * few options"): a value between two arrows, MANUAL/double-tap on boards that
+ * offer it (not on ES3C28P), and AUTO after 5 SEC .. 30 MIN still
+ * (LIGHT_IDLE_CHOICES); a tap on the row's left half steps back, on its right
+ * half forward. Under it AUTO FEED ON / OFF (tank_t.autofeed_off) and,
  * on a tank that turns its picture over by itself, ROTATION: one button, an
  * open padlock in a turning arrow while the picture follows the tank, a shut
  * one once the keeper locks the way up (tank_orient_lock). A CLOSE button

@@ -266,7 +266,7 @@ void tank_set_bubble_x(tank_t *t, float x) {
     if (x > hi) x = hi;
     float dx = x - t->bubble_x;
     t->bubble_x = x;
-    for (int i = 0; i < MAX_BUBBLE; i++) if (t->bubble[i].column) t->bubble[i].x += dx;   /* the column moves as one */
+    for (int i = 0; i < MAX_BUBBLE; i++) if (t->bubble[i].column) t->bubble[i].x += dx;   /* the main bubble column moves as one */
 }
 
 static void place_near_reef(tank_t *t, fish_t *f) {
@@ -390,7 +390,13 @@ void tank_init(tank_t *t, uint32_t seed) {
     }
     t->reef_x   = TANK_FX0 + TANK_FW * 0.15f; t->reef_y   = TANK_BOT * 0.85f;
     t->clock = 0; t->night = false; t->idle_s = 0;
-    t->light_idle_s = LIGHT_IDLE_S; t->light_auto = false; t->light_manual_off = false; t->light_tip_seen = false;
+    t->light_idle_s = LIGHT_IDLE_S;
+#if defined(CONFIG_POCKET_TANK_CYD_320X240) && CONFIG_POCKET_TANK_CYD_320X240
+    t->light_auto = true;             /* the CYD has timer choices only; no MANUAL / double-tap mode */
+#else
+    t->light_auto = false;            /* preserve the other boards' original MANUAL default */
+#endif
+    t->light_manual_off = false; t->light_tip_seen = false;
     t->orient_lock = false; t->autofeed_off = false;
     t->screen_turned = false;
     t->light_override = false; t->light_on = true;
@@ -2705,14 +2711,17 @@ void tank_touch_tap(tank_t *t, float x, float y) {
 static void touch_tick(tank_t *t, float dt) {
     t->tap_burst_t += dt;
     t->shrimp_tap_t += dt;
-    /* two taps then a pause: the light (MANUAL, the default; in settings'
-       AUTO the idle rule owns it - 2026-09-15: the old always-on override
-       rode in the save and froze a tank in permanent day) */
+    /* Two taps used to toggle MANUAL lights on boards that offer that mode.
+       The ES3C28P has timer choices only, so the two-tap burst is consumed
+       without an action there. The tap counter stays alive: three quick taps
+       must still startle fish on every board. */
     if (!t->startled && t->tap_count == 2 && t->tap_burst_t > TAP_WINDOW) {
+#if !defined(CONFIG_POCKET_TANK_CYD_320X240) || !CONFIG_POCKET_TANK_CYD_320X240
         if (!t->light_auto) {
             t->light_manual_off = !t->light_manual_off;
-            if (t->light_manual_off) t->light_tip_seen = true;   /* the first time: the notice says what happened (2026-10-03) */
+            if (t->light_manual_off) t->light_tip_seen = true;
         }
+#endif
         t->tap_count = 0;
     }
     if (t->tap_count >= 3 && t->tap_burst_t > TAP_WINDOW) t->tap_count = 0;
@@ -2846,7 +2855,12 @@ int tank_light_choice(const tank_t *t) {
     return best + 1;
 }
 void tank_light_choice_set(tank_t *t, int choice) {
+#if defined(CONFIG_POCKET_TANK_CYD_320X240) && CONFIG_POCKET_TANK_CYD_320X240
+    /* Backstop: no caller may re-enable the legacy MANUAL/double-tap mode. */
+    if (choice < 1) choice = 1;
+#else
     if (choice < 0) choice = 0;
+#endif
     if (choice > LIGHT_IDLE_N) choice = LIGHT_IDLE_N;
     t->light_auto = choice > 0;
     if (choice > 0) t->light_idle_s = LIGHT_IDLE_CHOICES[choice - 1];
@@ -2966,7 +2980,7 @@ static target_t target_for_goal(tank_t *t, int idx, goal_id_t goal, bool glance)
     }
     case GOAL_VISIT_BUBBLES:
         /* each visitor keeps its own lane: a per-fish phase and radius, so
-         * four fish orbit the column instead of stacking on one point */
+         * four fish orbit the main bubble column instead of stacking on one point */
         tg.x = t->bubble_x + sinf(tm * 1.2f + f->wander + idx * 1.9f) * (26 + idx * 6);
         tg.y = t->bubble_y - 74 + cosf(tm * 0.8f + f->wander + idx * 1.3f) * (34 + idx * 6);
         tg.speed = 23;
@@ -3175,7 +3189,7 @@ static void update_fish(tank_t *t, int idx, float dt) {
      * drops hunger. Before this a fed fish had no sink at all (+0.8 per
      * pellet, nothing ever took it back), so after days the whole school sat
      * at curiosity 9 and the advisor - reading "fed, calm, curious" exactly
-     * as trained - parked all four at the bubble column for good. The model
+     * as trained - parked all four at the main bubble column for good. The model
      * still owns the goal; it just sees an honest drive, and the curiosity
      * band is in the re-ask signature so it gets to react. */
     {
@@ -3186,7 +3200,7 @@ static void update_fish(tank_t *t, int idx, float dt) {
             if (!bub) { tank_reef_spot(t, &sx, &sy); sy -= REEF_ORBIT_UP; }
             bool at = tank_dist(f->x, f->y, sx, sy) < CURIOSITY_SPEND_RADIUS;
             if (at) dc = -CURIOSITY_SPEND_PER_S;
-            if (bub && at && !f->at_bubbles) tank_emit(TEV_BUBBLES, idx);   /* arrival at the column: the play cue */
+            if (bub && at && !f->at_bubbles) tank_emit(TEV_BUBBLES, idx);   /* arrival at the main bubble column: the play cue */
             f->at_bubbles = bub && at;
         } else f->at_bubbles = false;
         f->curiosity = clampf(f->curiosity + dt * dc, 0, 10);
@@ -3257,7 +3271,7 @@ static void update_fish(tank_t *t, int idx, float dt) {
     /* boredom: the same pastime goes stale (a minute to the top); a meal or a
      * night's rest is never boring. A zone the fish has not seen for a while
      * is a small relief - so a real explore across the tank roughly pays for
-     * itself, while an orbit at the bubble column or a tail-chase behind a
+     * itself, while an orbit at the main bubble column or a tail-chase behind a
      * friend only accrues. (A zone boundary under the orbit gives nothing:
      * the zone has to be BORED_ZONE_STALE_S stale.) The new-goal relief is in
      * tank_tick where goals change. The band is in state_signature, so a fish
@@ -3453,7 +3467,7 @@ static void update_fish(tank_t *t, int idx, float dt) {
      * the way mirrored across vertical, its climb or dive kept. Strato, the
      * same night, on the first cut (a turn the moment the way fell behind):
      * "too much time in a vertical position or flip flopping back and forth" -
-     * 21 flips a fish-minute, 34 at the bubble column, where the lane swings
+     * 21 flips a fish-minute, 34 at the main bubble column, where the lane swings
      * side to side every ~5 s. */
     const float BEHIND_BAND  = 0.15f;    /* |cos| past vertical before the way is "behind" */
     const float TURN_SETTLE  = 1.3f;     /* s after a turn before the next can begin */
@@ -3589,7 +3603,7 @@ void tank_tick(tank_t *t, float dt, advisor_fn advise) {
     bool was_night = t->night;
     t->night = t->light_override ? !t->light_on
              : t->hold_light ? false
-             : !t->light_auto ? t->light_manual_off              /* MANUAL (default): the double-tap's state */
+             : !t->light_auto ? t->light_manual_off              /* MANUAL state on boards that still offer it */
              : t->idle_s > (float)t->light_idle_s;                      /* AUTO: the idle rule */
     if (t->night != was_night) tank_emit(t->night ? TEV_LIGHT_OFF : TEV_LIGHT_ON, -1);
 

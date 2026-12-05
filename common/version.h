@@ -1,31 +1,24 @@
-/* version.h - the tank's release number, the one place it lives (2026-09-29).
+/* version.h - the tank's release number, the one place it lives.
  *
- * Strato: "officially the tank should have a true version number so people
- * can easily understand what version they are on ... I would still consider
- * this alpha, pre 1.0". Everything shipped from the 09-11 launch to 09-29 is
- * the 0.1 series (the changelog keeps its git ids); 0.2.0 is the first
- * release under the batched schedule.
+ * This source tree is being prepared as V1.0.0 ALPHA at the user's request.
+ * The ALPHA stage is intentionally retained: 1.0.0 here is a release-number
+ * choice, not a claim that the firmware has reached a stable release.
  *
- *   0.MINOR.0   a batched release (the number people talk about)
- *   0.x.PATCH   a fix that has to ship between releases
- *   1.0         Strato's call: stable saves, the core loop settled
- *
- * Bump it in the release commit, and write the changelog entry
- * (site/changelog.json) with the same number. The build id - the git
- * describe of the tree it was built from - rides beside it everywhere
- * (version_port_string), so a report still pins the exact build. The save
- * records PT_RELEASE_NUM of the build that wrote it (progression.c). */
+ * The packed number remains four bytes (major.minor.patch.hotfix) because
+ * both OTA manifests and saved_release use this exact ordering. The Git build
+ * id remains available through version_port_string() for diagnostics even
+ * when the ES3C28P Settings page shows the chip's factory MAC instead. */
 #ifndef VERSION_H
 #define VERSION_H
 #include <string.h>
 
-#define PT_RELEASE_MAJOR 0
-#define PT_RELEASE_MINOR 3
-#define PT_RELEASE_PATCH 9
-#define PT_RELEASE_HOTFIX 6                    /* a fourth part (2026-10-21): a fix between patches - 0.3.8.1 - that
+#define PT_RELEASE_MAJOR 1
+#define PT_RELEASE_MINOR 0
+#define PT_RELEASE_PATCH 0
+#define PT_RELEASE_HOTFIX 0                    /* a fourth part (2026-10-21): a fix between patches - 0.3.8.1 - that
                                                   must not burn the next number. 0 = none, and the string has three parts */
-#define PT_RELEASE       "0.3.9.6"
-#define PT_RELEASE_STAGE "alpha"               /* pre-1.0: shown beside the number */
+#define PT_RELEASE       "1.0.0"
+#define PT_RELEASE_STAGE "alpha"               /* deliberately remains ALPHA */
 /* the packed number the tank compares (update.c newer(), the save's stamp):
  * a byte each, major.minor.patch.hotfix. Until 0.3.8 it was three bytes
  * (major << 16 | minor << 8 | patch): every four-byte number is larger than

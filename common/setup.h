@@ -13,10 +13,12 @@
  * render_tank while setup_active. Every other gesture is swallowed while it
  * is up. No timeout: it waits for the keeper.
  *
- * PLACE THE BUBBLES (2026-09-13, Strato's idea): right after the welcome,
- * over the live tank - a finger anywhere on the water drags the bubble
- * column to that x (tank_set_bubble_x keeps it clear of the grass corner the fish rest by); a translucent stripe marks the column, the airstone at its foot
- * moves with it, the bubbles already rising shift as one.
+ * PLACE THE MAIN BUBBLE COLUMN (2026-09-13, Strato's idea): right after
+ * the welcome, over the live tank - a finger anywhere on the water drags
+ * the keeper-selected main bubble column to that x (tank_set_bubble_x keeps
+ * it clear of the grass corner the fish rest by); a translucent stripe marks
+ * the main bubble column, the airstone at its foot moves with it, and its rising bubbles
+ * shift as one. Free bubbles elsewhere remain independent.
  *
  * Naming (third design, Strato: "seeing the fish while naming it is very
  * important" - and a keyboard's keys are too small for a 35 mm glass): NO
@@ -41,7 +43,7 @@
  * it returns at the next boot. */
 /* PLACE A PIECE (2026-09-16, Strato: a bought plant or decoration "should
  * allow the player to place the piece wherever they like ... similar to the
- * bubble column placement experience", plus a z-layer): one page over the
+ * main bubble column placement experience", plus a z-layer): one page over the
  * live tank, opened by the platform right after a purchase (and by the
  * shop's MOVE button for a piece already in the tank). A finger on the
  * water drags the piece to that x (tank_decor_set clamps it inside the

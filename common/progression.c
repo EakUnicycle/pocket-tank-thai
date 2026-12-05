@@ -22,20 +22,20 @@
  * detail modal's caption goes - 336 design px, 211 on the CYD - so a name
  * stays at 21 characters (63 bytes) or under; g_ms_caption keeps 72. */
 const char *const MS_NAMES[MS_FISH_COUNT] = {
-    "มาถึงตู้แล้ว", "อาหารมือแรกจากคุณ", "เข้ามาหานิ้วครั้งแรก", "พุ่งว่ายครั้งแรก", "เป่าฟองครั้งแรก",
-    "(ตรวจแล้ว)", "(ปลดระวาง)", "(ปลดระวาง)", "ตามนิ้วครั้งแรก",
-    "ปลาวัยรุ่นแล้ว", "ปลาโตเต็มวัยแล้ว", "ปลาเฒ่าแล้ว",
-    "พักในหญ้าทะเลครั้งแรก",
+    "มาถึงตู้แล้ว", "กินอาหารที่คุณให้", "เข้าหานิ้วครั้งแรก", "ว่ายพุ่งเล่นครั้งแรก", "ถึงแนวฟองอากาศหลัก",
+    "(ตรวจแล้ว)", "(ปลดระวาง)", "(ปลดระวาง)", "ว่ายตามเพื่อนครั้งแรก",
+    "ปลาวัยรุ่นแล้ว", "ปลาโตเต็มวัยแล้ว", "ปลาสูงวัยแล้ว",
+    "พักในพงหญ้าครั้งแรก",
 };
 const char *const TMS_NAMES[TMS_COUNT] = {
     "อยู่กันสองตัว", "อยู่กันสามตัว", "อยู่กันสี่ตัว", "อยู่กันห้าตัว", "อยู่กันหกตัว",
-    "หลับเต็มคืนครั้งแรก", "เล่นด้วยกันครั้งแรก", "ปลาเปลี่ยนนิสัย", "ให้อาหารครั้งแรก",
+    "นอนครบคืนครั้งแรก", "เล่นด้วยกันครั้งแรก", "ปลาเปลี่ยนนิสัย", "ให้อาหารปลาครั้งแรก",
     "ตัดหญ้าครั้งแรก", "เช็ดกระจกครั้งแรก", "ฝูงกุ้งสิบตัว",
     "ไปแนวปะการังครั้งแรก",
     "กลายพันธุ์ครั้งแรก",                /* 0.4's (main); never set on 0.3.x */
     "ขายปลาครั้งแรก",
-    "ให้อาหารม้าน้ำครั้งแรก",             /* 0.3.6 */
-    "ขุดเหรียญทรายครั้งแรก",             /* 0.3.9: the crab's first find, taken - every find after it pays double */
+    "ม้าน้ำกินขนมครั้งแรก",             /* 0.3.6 */
+    "ปูขุดพบเหรียญครั้งแรก",             /* 0.3.9: the crab's first find, taken - every find after it pays double */
 };
 
 /* the save keeps 644 film cells - the rectangle's 28 x 23 grid, frozen by the
@@ -80,7 +80,7 @@ typedef struct {
     uint8_t  setup_pending, pad_id[3];
     char     names[N_FISH_MAX][FISH_NAME_MAX + 1];
     uint32_t body[N_FISH_MAX], accent[N_FISH_MAX];
-    float    bubble_x;                   /* the keeper's bubble column (0 = the default spot) */
+    float    bubble_x;                   /* the keeper's main bubble column (0 = the default spot) */
     /* seen-milestones tail (2026-09-13, the milestones page): what the
      * keeper has already looked at, so a badge earned since wears a ring.
      * Older saves read zeros: everything earned shows as new once. */
@@ -93,8 +93,9 @@ typedef struct {
      * zeros, and the youngest simply starts earning it from this build on */
     float    drift_acc[N_FISH_MAX];
     /* light settings tail (2026-09-15, the settings page): 0 seconds = the
-     * default (older saves); auto 0 = MANUAL, the double-tap (the default) */
-    uint16_t light_idle_s; uint8_t light_auto, light_manual_off;   /* auto 0 = MANUAL, the default */
+     * default (older saves); auto 0 historically means MANUAL on boards that
+     * offer it. ES3C28P migrates that legacy state to AUTO when loading. */
+    uint16_t light_idle_s; uint8_t light_auto, light_manual_off;   /* auto 0 = legacy MANUAL; CYD migrates on load */
     /* sand dollar tail (2026-09-15, the shop): the balance, the lifetime
      * total, the unlocks, the paid ledger, the two chore counters, the snail's
      * spot and the sword plant's leaves. Older saves read zeros: no dollars,
@@ -245,7 +246,7 @@ typedef struct {
  * 09-14) had already written saves without it - 1432 bytes, the masks
  * starting where bubble_x now sits. load_save slides them into place, so a
  * tank kept since the first install updates clean (its badges stay seen and
- * the bubble column stays put). Never add a field mid-struct again. */
+ * the main bubble column stays put). Never add a field mid-struct again. */
 #define SAVE_PRE_BUBBLE_SIZE 1432
 _Static_assert(offsetof(save_t, ms_seen) == offsetof(save_t, bubble_x) + sizeof(float),
                "the pre-bubble migration expects the seen masks right after bubble_x");
@@ -405,16 +406,16 @@ static void set_ms(fish_t *f, uint32_t bit) { if (!(f->ms_bits & bit)) { f->ms_b
  * stay literals, nothing here is copied into a short buffer. */
 const sd_item_t SD_ITEMS[SD_ITEM_COUNT] = {
     { SD_ITEM_PLANT, "ต้นหญ้าดาบ", "ใบกว้างตั้งตรง", "ที่หลบภัยของสัตว์เล็ก", SD_PRICE_PLANT },   /* Strato's words (2026-09-16) */
-    { SD_ITEM_SNAIL, "หอยทาก",     "แทะตะไคร่ให้กระจกใส",   "ทำงานแม้ตอนตู้หลับ",  SD_PRICE_SNAIL },
-    { SD_ITEM_CASTLE, "ปราสาท",     "หอคอยหินและซุ้มประตู",  "ปลาว่ายลอดผ่านไปได้",    SD_PRICE_CASTLE },   /* 2026-09-16 */
-    { SD_ITEM_CORAL,  "ปะการัง",    "ปะการังกิ่งก้านแตกแขนง",   "โตหลายสัปดาห์ สีของคุณ", SD_PRICE_CORAL },    /* 2026-09-23 */
-    { SD_ITEM_CLUSTER, "กลุ่มปะการัง", "แนวปะการังโตบนก้อนหิน", "แผ่กว้างแล้วผลิบาน",  SD_PRICE_CLUSTER },  /* 2026-09-24: the dearest; three looks on its page */
+    { SD_ITEM_SNAIL, "หอยทาก",     "กินตะไคร่บนกระจก",       "ยังทำงานช่วงพักเครื่อง",  SD_PRICE_SNAIL },
+    { SD_ITEM_CASTLE, "ปราสาท",     "หอคอยหินและซุ้มประตู",  "ปลาว่ายลอดผ่านได้",      SD_PRICE_CASTLE },   /* 2026-09-16 */
+    { SD_ITEM_CORAL,  "ปะการัง",    "ปะการังแตกกิ่งก้าน",       "เติบโตและเลือกสีได้",    SD_PRICE_CORAL },    /* 2026-09-23 */
+    { SD_ITEM_CLUSTER, "กลุ่มปะการัง", "แนวปะการังบนก้อนหิน", "ค่อย ๆ แผ่กว้างและเติบโต", SD_PRICE_CLUSTER },  /* 2026-09-24: the dearest; three looks on its page */
     { SD_ITEM_SHRIMP,  "กุ้งเชอร์รี", "ฝูงกุ้งเชอร์รีตัวเล็ก", "กินเศษอาหารและเพิ่มจำนวน", SD_PRICE_SHRIMP },
-    { SD_ITEM_URCHIN,  "เม่นทะเล",  "แทะหญ้าสูงให้เตี้ยลง",  "ทำงานแม้ตอนตู้หลับ",  SD_PRICE_URCHIN },  /* 2026-10-02: the episode 5 promise, a resident like the snail */  /* 2026-09-29: a resident, like the snail; Strato: "should mention that they multiply" */
-    { SD_ITEM_SEAHORSE, "ม้าน้ำ",    "เกาะนิ้วคุณไว้แน่น",  "ปลาไว้ใจคุณเร็วสองเท่า", SD_PRICE_SEAHORSE },  /* 0.3.6: the tame one */
-    { SD_ITEM_PUMPKIN, "ฟักทอง",    "เรืองแสงเมื่อปิดไฟ", "ของเดือนตุลา เก็บไว้ได้", SD_PRICE_PUMPKIN },  /* 0.3.6: the seasonal lantern (Strato 10-17) */
-    { SD_ITEM_VOLCANO, "ภูเขาไฟ",   "ภูเขาไฟหินและลาวา",    "ฟองเรืองแสงลอยขึ้นมา", SD_PRICE_VOLCANO },  /* 0.3.9: DonB's bubble volcano */
-    { SD_ITEM_CRAB,    "ปูสตรอว์เบอร์รี", "ขุดเหรียญทรายขึ้นมา",      "นอนในปราสาทหรือถ้ำ", SD_PRICE_CRAB },  /* 0.3.9: the strawberry crab (Vulcanite's crab, Strato's strawberry sheets) */
+    { SD_ITEM_URCHIN,  "เม่นทะเล",  "กินหญ้าทะเลให้สั้นลง", "ยังทำงานช่วงพักเครื่อง",  SD_PRICE_URCHIN },  /* 2026-10-02: the episode 5 promise, a resident like the snail */  /* 2026-09-29: a resident, like the snail; Strato: "should mention that they multiply" */
+    { SD_ITEM_SEAHORSE, "ม้าน้ำ",    "มาเกาะนิ้วคุณ",        "ปลาไว้ใจเร็วขึ้น 2 เท่า", SD_PRICE_SEAHORSE },  /* 0.3.6: the tame one */
+    { SD_ITEM_PUMPKIN, "ฟักทอง",    "เรืองแสงเมื่อไฟตู้ดับ", "ของตกแต่งตามฤดูกาล",    SD_PRICE_PUMPKIN },  /* 0.3.6: the seasonal lantern (Strato 10-17) */
+    { SD_ITEM_VOLCANO, "ภูเขาไฟ",   "หินภูเขาไฟในตู้ปลา",  "ปล่อยฟองอากาศเรืองแสง", SD_PRICE_VOLCANO },  /* 0.3.9: DonB's bubble volcano */
+    { SD_ITEM_CRAB,    "ปูสตรอว์เบอร์รี", "ขุดหาเหรียญทราย",          "พักในปราสาทหรือถ้ำ", SD_PRICE_CRAB },  /* 0.3.9: the strawberry crab (Vulcanite's crab, Strato's strawberry sheets) */
 };
 /* the pumpkin's season (0.3.6; Strato 2026-10-17: "it can remain on their
  * board until they upgrade ... whatever release comes after oct 31 will
@@ -560,14 +561,14 @@ const char *const *progression_sd_earn_lines(void) {
         /* Thai (2026-11-27), so 3 bytes a character: the longest is 127 px at
          * scale 1 ("+25  ตัดหญ้า 250 ซม."), the CYD's earn modal keeps 212 for
          * a line (338 on the rectangle's scale 2). The buffer is bytes. */
-        snprintf(lines[0], 96, "+%d  ทุกมื้อที่ให้อาหาร", SD_MEAL);
-        snprintf(lines[1], 96, "+%d/%d/%d  ปลาโตขึ้นขั้น", SD_STAGE_JUV, SD_STAGE_ADULT, SD_STAGE_ELDER);
+        snprintf(lines[0], 96, "+%d  ปลากินอาหารที่คุณโปรย", SD_MEAL);
+        snprintf(lines[1], 96, "+%d/%d/%d  ปลาเติบโต", SD_STAGE_JUV, SD_STAGE_ADULT, SD_STAGE_ELDER);
         snprintf(lines[2], 96, "+%d  ลูกปลาเกิดใหม่", SD_BIRTH);
-        snprintf(lines[3], 96, "+%d  ปลาไว้ใจเต็มร้อย", SD_TRUST);
-        snprintf(lines[4], 96, "+%d  ตะไคร่ %d ก้อน", SD_CHORE, SD_CHORE_EVERY);
+        snprintf(lines[3], 96, "+%d  ความไว้ใจเต็ม 10/10", SD_TRUST);
+        snprintf(lines[4], 96, "+%d  ตะไคร่ %d กลุ่ม", SD_CHORE, SD_CHORE_EVERY);
         snprintf(lines[5], 96, "+%d  ตัดหญ้า %d ซม.", SD_CHORE, SD_TRIM_CM);
-        snprintf(lines[6], 96, "+%d  ม้าน้ำได้ขนม", SD_SNACK);
-        snprintf(lines[7], 96, "+%d/%d  ปูขุดเจอเหรียญ", SD_CRAB_FIND, SD_CRAB_FIND_AGAIN);   /* the first, then every one after (the badge's reward) */
+        snprintf(lines[6], 96, "+%d  ม้าน้ำกินอาหารว่าง", SD_SNACK);
+        snprintf(lines[7], 96, "+%d/%d  ปูขุดพบเหรียญ", SD_CRAB_FIND, SD_CRAB_FIND_AGAIN);   /* the first, then every one after (the badge's reward) */
         for (int i = 0; i < SD_EARN_LINES; i++) ptr[i] = lines[i];
         ptr[SD_EARN_LINES] = NULL; made = true;
     }
@@ -769,16 +770,16 @@ static void arrival_conditions(const tank_t *t, int *met, int *total) {
 
 /* how each gate is moved - the words behind the HOW? button. Thai since
  * 2026-11-27 (the fry-gate round): a line is one short sentence, at most 24
- * characters (75 bytes) - the widest, "ทำให้ตกใจและเสียความไว้ใจ", is 304 px at
+ * characters (75 bytes) - the widest, "ตกใจแล้วเสียความไว้ใจ", is 304 px at
  * scale 2 inside the tip page's 336 (152 of the CYD's 219 at scale 1) - and
  * four lines at most, which the tip page's own height still holds. */
-static const char *const TIP_TRUST[]  = { "วางนิ้วนิ่งๆ บนกระจก", "ปลาจะไว้ใจคุณขึ้น", "แตะเร็วๆ สามครั้ง", "ทำให้ตกใจและเสียความไว้ใจ", NULL };
+static const char *const TIP_TRUST[]  = { "วางนิ้วนิ่งๆ บนกระจก", "ปลาจะไว้ใจคุณขึ้น", "แตะเร็วๆ สามครั้ง", "ตกใจแล้วเสียความไว้ใจ", NULL };
 static const char *const TIP_FEED[]   = { "แตะผิวน้ำด้านบนตู้", "เพื่อโปรยอาหารลงไป", "นับเป็นหนึ่งมื้อ", "เมื่อปลาได้กินอาหารนั้น", NULL };
 static const char *const TIP_HOLD[]   = { "วางนิ้วบนกระจกสักครู่", "ปลาที่ไว้ใจจะว่ายมา", "และอยู่ข้างนิ้วคุณ", "ให้อาหารก่อน ปลาหิวไม่มา", NULL };
-static const char *const TIP_GROW[]   = { "ปลาโตขึ้นตามเวลา", "ตอนตู้หลับจะโตช้าลง", NULL };
+static const char *const TIP_GROW[]   = { "ปลาโตขึ้นตามเวลา", "ช่วงพักเครื่องจะโตช้าลง", NULL };
 static const char *const TIP_CHANGE[] = { "นิสัยปลาจะค่อยๆ เปลี่ยน", "เมื่อได้ใช้ชีวิตร่วมกัน", NULL };   /* Strato: intentionally vague */
-static const char *const TIP_GRASS[]  = { "หญ้างอกใหม่ได้เอง", "เร็วที่สุดตอนตู้หลับ", NULL };
-static const char *const TIP_GLASS[]  = { "ลากนิ้วผ่านกระจก", "เพื่อเช็ดตะไคร่ให้ใส", "สัตว์ที่ปลดล็อกช่วย", "ดูแลกระจกให้สะอาดได้", NULL };   /* Strato's words */
+static const char *const TIP_GRASS[]  = { "หญ้างอกใหม่ได้เอง", "เร็วสุดช่วงพักเครื่อง", NULL };
+static const char *const TIP_GLASS[]  = { "ลากนิ้วผ่านกระจก", "เพื่อเช็ดตะไคร่", "หอยทากช่วยกินตะไคร่", "ให้กระจกสะอาดขึ้นได้", NULL };   /* Strato's words */
 const char *const *progression_fry_tip(int kind) {
     switch (kind) {
     case FRY_REQ_TRUST:  return TIP_TRUST;
@@ -792,7 +793,7 @@ const char *const *progression_fry_tip(int kind) {
 }
 
 /* the checklist, in words. No %f: the device's printf may be the nano one. */
-static const char *const STAGE_WORDS[4] = { "ลูกปลา", "ปลาวัยรุ่น", "ปลาโตเต็มวัย", "ปลาเฒ่า" };   /* (2026-11-27, the Thai round) */
+static const char *const STAGE_WORDS[4] = { "ลูกปลา", "ปลาวัยรุ่น", "ปลาโตเต็มวัย", "ปลาสูงวัย" };   /* (2026-11-27, the Thai round) */
 int progression_next_fry(const tank_t *t, fry_req_t out[FRY_REQ_MAX], bool *staged) {
     if (staged) *staged = s_arrival_pending;
     if (t->n_fish >= POP_CAP || t->n_fish >= N_FISH_MAX || t->n_fish < 2) return 0;
@@ -806,7 +807,7 @@ int progression_next_fry(const tank_t *t, fry_req_t out[FRY_REQ_MAX], bool *stag
         switch (g[i].kind) {
         case FRY_REQ_TRUST:
             snprintf(r->title, sizeof r->title, "ความไว้ใจ");
-            snprintf(r->words, sizeof r->words, "ปลาทุกตัวต้องไว้ใจ");
+            snprintf(r->words, sizeof r->words, "ปลาทุกตัวไว้ใจคุณ");
             snprintf(r->words2, sizeof r->words2, "อย่างน้อย %d จาก 10", need);
             if (r->met) snprintf(r->progress, sizeof r->progress, "ทุกตัวไว้ใจแล้ว");
             else { int tenths = (int)(g[i].have * 10 + 0.5f);
@@ -814,7 +815,7 @@ int progression_next_fry(const tank_t *t, fry_req_t out[FRY_REQ_MAX], bool *stag
             break;
         case FRY_REQ_FEED:
             snprintf(r->title, sizeof r->title, "อาหาร");
-            snprintf(r->words, sizeof r->words, "ให้อาหารปลารวม");
+            snprintf(r->words, sizeof r->words, "จำนวนมื้อที่ปลากิน");
             snprintf(r->words2, sizeof r->words2, "อย่างน้อย %d ครั้ง", need);
             if (r->met) snprintf(r->progress, sizeof r->progress, "สำเร็จแล้ว");
             else snprintf(r->progress, sizeof r->progress, "%d จาก %d แล้ว", have, need);
@@ -1015,6 +1016,19 @@ static bool load_save(tank_t *t, int64_t *saved_unix) {
     t->light_auto = sv.light_auto != 0;
     t->light_manual_off = !t->light_auto && sv.light_manual_off != 0;
     t->light_tip_seen = sv.light_tip_seen != 0;
+#if defined(CONFIG_POCKET_TANK_CYD_320X240) && CONFIG_POCKET_TANK_CYD_320X240
+    /* The CYD no longer offers MANUAL / double-tap. Migrate an existing
+       MANUAL save in memory to AUTO; keep its chosen timer, using 15 s only
+       when an older save has no timer. Clear the obsolete double-tap notice
+       too. Save layout and offsets do not change. */
+    {
+        bool light_migrated = !t->light_auto || t->light_manual_off || t->light_tip_seen;
+        t->light_auto = true;
+        t->light_manual_off = false;
+        t->light_tip_seen = false;
+        if (light_migrated) mark_dirty();
+    }
+#endif
     t->tools_locked = sv.tools_locked != 0;
     tank_screen_set(t, sv.screen_turned != 0);
     t->orient_lock = (sv.orient & 1) != 0; if (t->orient_lock) t->orient_q = (uint8_t)TANK_QUARTER(((sv.orient & 2) ? 2 : 0) | ((sv.orient & 4) ? 1 : 0));   /* 4: on a side (0.3.9.3; an older build reads the turned-over half) */
@@ -1123,8 +1137,14 @@ void progression_carry_take(const tank_t *t, progression_carry_t *c) {
 void progression_carry_give(tank_t *t, const progression_carry_t *c) {
     t->sd_balance = c->sd_balance;
     t->light_idle_s = c->light_idle_s ? c->light_idle_s : LIGHT_IDLE_S;
+#if defined(CONFIG_POCKET_TANK_CYD_320X240) && CONFIG_POCKET_TANK_CYD_320X240
+    t->light_auto = true;             /* a switched-in tank also uses timer-only lights on the CYD */
+    t->light_manual_off = false;
+    t->light_tip_seen = false;
+#else
     t->light_auto = c->light_auto != 0; if (t->light_auto) t->light_manual_off = false;
     t->light_tip_seen = c->light_tip_seen != 0;
+#endif
     tank_screen_set(t, c->screen_turned != 0);
     t->orient_lock = c->orient_lock != 0; t->orient_q = t->orient_lock ? (uint8_t)TANK_QUARTER(c->orient_q) : 0;
     mark_dirty();

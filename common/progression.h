@@ -46,7 +46,8 @@ int64_t clock_port_now_unix(void);                         /* 0 if unknown */
 uint32_t progression_loaded_release(void);
 int64_t  progression_loaded_unix(void);                    /* the loaded save's wall-clock stamp, 0 = none (a clockless board seeds its clock from it) */
 const char *version_port_string(void);                     /* the build's git describe (device: the app
-                                                            * descriptor; sim: PT_VERSION) - the settings page */
+                                                            * descriptor; sim: PT_VERSION) - diagnostics */
+const char *device_mac_port_string(void);                   /* device factory base MAC, 12 uppercase hex digits; sim: SIMULATOR */
 /* the board the tank is running on, told from its chips at boot, as a release
  * board id (version.h PT_BOARD) - NULL when it cannot be told. Not PT_BOARD when
  * another board's version was installed (0.3.9.3: the 1.8's image runs on every

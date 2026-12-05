@@ -19,7 +19,7 @@ enum {
     TEV_EAT,          /* fish took a pellet (fish = who) */
     TEV_SPOOK,        /* the 3-tap flee engaged (once per episode) */
     TEV_INVESTIGATE,  /* a hold-approach was credited (fish = who) */
-    TEV_BUBBLES,      /* a fish reached the bubble column to play (fish = who) */
+    TEV_BUBBLES,      /* a fish reached the keeper-selected main bubble column to play (fish = who) */
     TEV_WELCOME,      /* the first-run setup opened (a fresh install / a reset) */
     TEV_WHEEL_TICK,   /* the letter wheel moved one detent */
     TEV_CONFIRM,      /* BEGIN / DONE: a setup or birth flow was completed */

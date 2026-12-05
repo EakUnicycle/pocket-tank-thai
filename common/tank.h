@@ -2,7 +2,7 @@
  *
  * Ported from the browser prototype (llm-fishtank-v0_2.html); same fish,
  * same goals, same drive dynamics, rescaled to the 448x368 landscape tank.
- * World geometry (bubble column, reef, zones) matches model/gen_traces.py so
+ * World geometry (main bubble column, reef, zones) matches model/gen_traces.py so
  * the advisor model sees the world it was trained on.
  *
  * Population (docs/progression-next.md): the tank holds up to N_FISH_MAX fish
@@ -323,7 +323,7 @@ typedef struct {
     float  bored;
     goal_id_t goal_prev;    /* the goal before the current one: returning to it is no relief */
     int8_t zone_last;       /* schema zone 0..5 the fish was in last frame; -1 = none yet */
-    bool   at_bubbles;      /* inside the column's play radius on a VISIT_BUBBLES goal (the bubbles cue fires on entry) */
+    bool   at_bubbles;      /* inside the main bubble column's play radius on a VISIT_BUBBLES goal (the bubbles cue fires on entry) */
     float  breather;        /* the breather (2026-10-21): seconds spent ducking into the nearest canopy
                              * because the fish is spent (energy under BREATHER_AT by day), 0 = none.
                              * The advisor keeps its goal; the body answers it again with its wind back.
@@ -418,7 +418,7 @@ typedef struct tank {
     int      n_fish;               /* live fish = fish[0..n_fish-1] */
     food_t   food[MAX_FOOD];
     bubble_t bubble[MAX_BUBBLE];
-    float    bubble_x, bubble_y;   /* bubble column anchor */
+    float    bubble_x, bubble_y;   /* main bubble column anchor */
     float    reef_x, reef_y;
     float    clock;                /* seconds since start */
     bool     night;                /* the tank light is off: fish rest, the palette dims */
@@ -430,8 +430,8 @@ typedef struct tank {
     int      light_idle_s;         /* the keeper's idle time (settings page): seconds still
                                     * before lights-out; LIGHT_IDLE_S by default, saved */
     bool     light_auto;           /* settings LIGHTS OUT = AUTO: the idle rule turns the light
-                                    * off by itself. Off by default (Strato, 2026-09-15): the
-                                    * keeper's double-tap runs the light unless they opt in */
+                                    * off by itself. Boards that offer MANUAL retain their original
+                                    * default; ES3C28P is timer-only and starts in AUTO. */
     bool     light_manual_off;     /* MANUAL: the keeper's last double-tap left it off (saved) */
     bool     light_tip_seen;       /* a double-tap has turned the light off once: its notice (notice.h
                                     * NOTICE_LIGHTS_OUT) came up then, and never again (saved) */
@@ -867,17 +867,19 @@ void  tank_tick_sleep(tank_t *t, float seconds);
  * is handling) - and a setup page or prompt holds the light (hold_light).
  * tank_toggle_light / tank_light_auto are the director's and the sim's
  * manual override (b-roll, tests); never saved. */
-/* Settings' LIGHTS OUT = MANUAL (light_auto) turns the idle rule
- * off and gives the keeper the old double-tap instead: two quick taps on the
- * glass, then a pause, flip light_manual_off. AUTO clears it. */
+/* On boards that offer MANUAL, LIGHTS OUT = MANUAL (light_auto false) turns
+ * the idle rule off and gives the keeper the double-tap instead: two quick
+ * taps on the glass, then a pause, flip light_manual_off. AUTO clears it.
+ * ES3C28P is timer-only; saved MANUAL state is migrated to AUTO on load. */
 #define LIGHT_IDLE_S     15        /* the default, seconds (tank_t.light_idle_s) */
 #define LIGHT_IDLE_MIN_S 5
 #define LIGHT_IDLE_MAX_S 1800      /* the settings page's longest choice, 30 min (0.3.2: its choices are
                                       LIGHT_IDLE_CHOICES; until then a wheel of 5..999 s) */
-/* the settings page's LIGHTS OUT choices (0.3.2): the double-tap (MANUAL,
- * the default), or AUTO after one of these many seconds still. A save from
- * the wheel's days holds any 5..999: it is honoured as it is and shown as
- * the nearest choice until the keeper steps the row. */
+/* the settings page's LIGHTS OUT choices (0.3.2): MANUAL/double-tap remains
+ * available on boards that offer it; ES3C28P exposes only AUTO after one of
+ * these many seconds still. A save from the wheel's days holds any 5..999: it
+ * is honoured as it is and shown as the nearest choice until the keeper steps
+ * the row. */
 #define LIGHT_IDLE_N 8
 extern const int LIGHT_IDLE_CHOICES[LIGHT_IDLE_N];
 int   tank_light_choice(const tank_t *t);            /* 0 = MANUAL, 1..LIGHT_IDLE_N = AUTO after LIGHT_IDLE_CHOICES[n - 1] */
@@ -932,7 +934,7 @@ void  tank_quarter_to_upright(int q, float *x, float *y);
  *    progression counts; the tank's own trickle feed is not. */
 #ifdef TANK_ROUND
 #define FEED_ZONE_Y 45.0f   /* the bowl's surface is its rim: 26 px there is 2.5 mm of glass and a fingertip scatters 9 px (2026-10-03) -
-                               a feed tap that fell short was a tank tap, and two of them the light's double tap */
+                               a feed tap that fell short was a tank tap, and two of them the light's double tap on boards with MANUAL */
 #else
 #define FEED_ZONE_Y 26.0f
 #endif
@@ -1029,9 +1031,9 @@ extern const uint32_t LOOK_ACCENT[LOOK_N];
 void  tank_set_name(tank_t *t, int slot, const char *name);
 void  tank_set_look(tank_t *t, int slot, uint32_t body, uint32_t accent);
 uint32_t tank_fin_for(uint32_t body);   /* the fin tank_set_look gives that body (the shop's fry previews) */
-/* the bubble column is the keeper's to place (first-run setup, 2026-09-13):
+/* the main bubble column is the keeper's to place (first-run setup, 2026-09-13):
  * x is clamped clear of the grass corner (the fish's resting spot) and the glass (grass is fine), the
- * column's live bubbles shift with it, and everything that knows the column
+ * main bubble column's live bubbles shift with it, and everything that knows the main bubble column
  * - the play loop, the advisor's sighting, the milestone, the airstone -
  * reads tank_t.bubble_x. Saved per tank; the model only ever sees the
  * column as a distance bucket and a bearing, never a position. */
