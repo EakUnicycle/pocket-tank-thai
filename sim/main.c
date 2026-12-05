@@ -671,25 +671,25 @@ static int selftest_pop(void) {
     if (pg_hit(SETUP_MID_X + UI(20), SETUP_BTN_Y + UI(20)) != SETUP_HIT_NEXT || setup_hit(5, 5) != 0) { printf("FAIL: welcome NEXT hit-test\n"); return 1; }
     setup_activate(&tank, pg_hit(SETUP_MID_X + UI(20), SETUP_BTN_Y + UI(20)));
     if (setup_page() != SETUP_PG_BUBBLES) { printf("FAIL: NEXT did not reach the bubbles page\n"); return 1; }
-    /* the bubble column: a press on the water brings it there, a drag moves
+    /* the main bubble column: a press on the water brings it there, a drag moves
        it, the rising bubbles come along, the reef and the grass push it off;
        the release is no tap */
     {
         const float bx = TANK_FLOOR_X(300.0f), by = PG_Y(200);      /* on this board's floor; in the water under the page's buttons */
         setup_touch(&tank, bx, by, true);
         tank_t probe = tank; tank_set_bubble_x(&probe, bx);
-        if (fabsf(tank.bubble_x - probe.bubble_x) > 0.5f) { printf("FAIL: press put the column at %.0f, not %.0f\n", tank.bubble_x, probe.bubble_x); return 1; }
+        if (fabsf(tank.bubble_x - probe.bubble_x) > 0.5f) { printf("FAIL: press put the main bubble column at %.0f, not %.0f\n", tank.bubble_x, probe.bubble_x); return 1; }
         for (int k = 1; k <= 20; k++) setup_touch(&tank, bx + k * 2, by, true);
         probe = tank; tank_set_bubble_x(&probe, bx + 40);
-        if (fabsf(tank.bubble_x - probe.bubble_x) > 0.5f) { printf("FAIL: drag left the column at %.0f\n", tank.bubble_x); return 1; }
+        if (fabsf(tank.bubble_x - probe.bubble_x) > 0.5f) { printf("FAIL: drag left the main bubble column at %.0f\n", tank.bubble_x); return 1; }
         for (int i = 0; i < MAX_BUBBLE; i++)
             if (tank.bubble[i].column && fabsf(tank.bubble[i].x - tank.bubble_x) > 12) { printf("FAIL: a column bubble stayed behind\n"); return 1; }
         setup_touch(&tank, bx + 40, by, false);
         if (setup_page() != SETUP_PG_BUBBLES) { printf("FAIL: the drag's release acted as a tap\n"); return 1; }
         tank_set_bubble_x(&tank, 5);
-        if (tank.bubble_x < tank.reef_x + 50) { printf("FAIL: the column sits on the reef (%.0f)\n", tank.bubble_x); return 1; }
+        if (tank.bubble_x < tank.reef_x + 50) { printf("FAIL: the main bubble column sits on the reef (%.0f)\n", tank.bubble_x); return 1; }
         tank_set_bubble_x(&tank, 900);
-        if (tank.bubble_x > TANK_FX1 - 30) { printf("FAIL: the column sits in the glass (%.0f)\n", tank.bubble_x); return 1; }   /* (the floor's end: the glass itself in the rectangle) */
+        if (tank.bubble_x > TANK_FX1 - 30) { printf("FAIL: the main bubble column sits in the glass (%.0f)\n", tank.bubble_x); return 1; }   /* (the floor's end: the glass itself in the rectangle) */
         tank_set_bubble_x(&tank, bx + 40);
     }
     float bubble_x_set = tank.bubble_x;
@@ -768,7 +768,7 @@ static int selftest_pop(void) {
     setup_activate(&tank, SETUP_HIT_NEXT);            /* BEGIN */
     if (setup_active() || progression_setup_pending() || tank.stage_fish != -1) { printf("FAIL: BEGIN did not finish the setup\n"); return 1; }
     tank_init(&tank, 13); progression_boot(&tank);
-    if (fabsf(tank.bubble_x - bubble_x_set) > 0.5f) { printf("FAIL: the bubble column did not come back from the save (%.0f)\n", tank.bubble_x); return 1; }
+    if (fabsf(tank.bubble_x - bubble_x_set) > 0.5f) { printf("FAIL: the main bubble column did not come back from the save (%.0f)\n", tank.bubble_x); return 1; }
     if (progression_setup_pending() || strcmp(tank.fish[0].name, "bub") || strcmp(tank.fish[1].name, preset1) ||
         tank.fish[0].color != LOOK_BODY[6] || tank.fish[0].accent != accent0 || strcmp(preset0, tank_roster_name(tank.fish[0].preset))) {
         printf("FAIL: names/looks did not come back from the save ('%s' %06x/%06x, pending %d)\n",
@@ -1641,7 +1641,7 @@ static int selftest_sleep(void) {
         /* the browser installer's first builds (public 2026-09-13 .. 09-14) wrote
            1432 bytes with the seen masks at 1404, where bubble_x was inserted the
            next day: such a save must come back with its badges still seen and the
-           bubble column at the default, not at "mask bits as a float" (= the left edge) */
+           main bubble column at the default, not at "mask bits as a float" (= the left edge) */
         tank_init(&tank, 8); progression_boot(&tank);    /* a fresh pair (setup pending) */
         tank_set_name(&tank, 0, "Fez");
         tank.fish[0].ms_bits |= MS_ARRIVED | MS_FIRST_MEAL_FROM_YOU; tank.fish[0].ms_seen = tank.fish[0].ms_bits;
@@ -1663,7 +1663,7 @@ static int selftest_sleep(void) {
             printf("FAIL: the 1432-byte pre-bubble save came back as %d fish, %s, seen %08x/%08x (want %08x/%08x), bubble %.0f (want %.0f)\n",
                    tank.n_fish, tank.n_fish ? tank.fish[0].name : "-", tank.fish[0].ms_seen, tank.tank_ms_seen,
                    want_seen, want_tseen, tank.bubble_x, bx_default); return 1; }
-        printf("selftest-sleep: a 1432-byte save from the first public installer builds keeps its badges seen and its bubble column\n");
+        printf("selftest-sleep: a 1432-byte save from the first public installer builds keeps its badges seen and its main bubble column\n");
     }
     printf("selftest-sleep: dash %.0f px/s at the drop; fed and calmed %.1f s after pellets\n",
            dash_speed, fed_at / 60.0f);
@@ -1721,7 +1721,7 @@ static int saves_check(const char *what, const uint8_t *e, float bubble_default)
                                                             the rectangle's: its 358 is past the end of the watch's floor) */
         static tank_t probe; tank_init(&probe, 8); tank_set_bubble_x(&probe, sv_f32(e, 1404)); bx = probe.bubble_x;
     }
-    if (tank.bubble_x != bx) SV_FAIL("bubble column %.0f, want %.0f", tank.bubble_x, bx);
+    if (tank.bubble_x != bx) SV_FAIL("main bubble column %.0f, want %.0f", tank.bubble_x, bx);
     int idle = e[1476] | e[1477] << 8;
     if (tank.light_tip_seen != (e[1684] != 0)) SV_FAIL("the lights-out notice's mark %d", tank.light_tip_seen);
     if (tank.tools_locked != (e[1685] != 0)) SV_FAIL("the toolbox's lock %d", tank.tools_locked);
@@ -1738,7 +1738,7 @@ static int saves_check(const char *what, const uint8_t *e, float bubble_default)
     if (tank.snail_grazed != (int32_t)sv_u32(e, 1612)) SV_FAIL("the snail's tally %d", (int)tank.snail_grazed);
     float castle_x = sv_f32(e, 1616);
 #ifdef CONFIG_POCKET_TANK_320X240
-    if (castle_x > 0) {                                  /* (this fork) where the CYD's floor lets it stand, as the bubble column:
+    if (castle_x > 0) {                                  /* (this fork) where the CYD's floor lets it stand, as the main bubble column:
                                                             the fixtures' 250 is past the end of its 320 px floor. The CYD's
                                                             alone: on the other boards a saved castle that moved is a failure */
         static tank_t probe; tank_init(&probe, 8); tank_decor_set(&probe, 2, castle_x, DECOR_Z_FRONT); castle_x = probe.castle_x;
@@ -1798,7 +1798,7 @@ static int saves_check(const char *what, const uint8_t *e, float bubble_default)
  * film resampled onto this grid, the snail started again. Upstream's own
  * worlds never see it with these fixtures - their spots (358 at the most) all
  * stand inside the round board's, the watch's and the square's floors - but
- * the 320 x 240's floor ends at 320, so the bubble column at 358 and its
+ * the 320 x 240's floor ends at 320, so the main bubble column at 358 and its
  * like make several of them 1.8-world tanks here. What they should load as
  * is then the fixture laid out the same way, so the expected image `e` is
  * moved as the load moves the save: the same arithmetic, on the same
@@ -3272,7 +3272,7 @@ static int selftest_llm(int minutes) {
     goal_id_t last[N_FISH_MAX];
     for (int i = 0; i < tank.n_fish; i++) last[i] = tank.fish[i].goal.id;
     /* census (2026-09-01, Strato: "all four fish overlapping at the bubble
-     * column almost all the time"): goal shares, time near the column, how
+     * column almost all the time"): goal shares, time near the main bubble column, how
      * often 3+ fish crowd it, and the drives the model is reading */
     long goal_ticks[GOAL_COUNT] = {0}, near_ticks = 0, crowd_ticks = 0, cluster_ticks = 0; double cur_sum = 0, hun_sum = 0, en_sum = 0;
     /* exploration census (2026-09-14, the boredom pass): distinct zones a fish
@@ -3382,7 +3382,7 @@ static uint16_t *hero_stage(void) {               /* the hero tank staged and dr
     tank_coral_set_rgb(&tank, CORAL_PAL[7]); tank.coral_growth = CORAL_FULL;
     tank_decor_set(&tank, 4, 92, DECOR_Z_FRONT);                         /* the reef cluster in bloom, left */
     tank_cluster_set_scheme(&tank, 0); tank.cluster_growth = CLUSTER_FULL;
-    for (int i = 0; i < 12 * 60; i++) tank_tick(&tank, 1.0f / 60.0f, advisor_rules);   /* bubbles up the column */
+    for (int i = 0; i < 12 * 60; i++) tank_tick(&tank, 1.0f / 60.0f, advisor_rules);   /* bubbles up the main bubble column */
     tank_veg_set(&tank, 0, 0.62f); tank_veg_set(&tank, 1, 0.5f); tank_veg_set(&tank, 2, 0.7f);
     memset(tank.algae, 0, sizeof tank.algae);
     tank.night = false; for (int i = 0; i < MAX_FOOD; i++) tank.food[i].alive = false;

@@ -52,6 +52,7 @@ bool persist_port_erase(void) { return remove(path()) == 0 || errno == ENOENT; }
 #define PT_VERSION "sim"
 #endif
 const char *version_port_string(void) { return PT_VERSION; }   /* the Makefile's git describe */
+const char *device_mac_port_string(void) { return "SIMULATOR"; } /* no physical chip or factory MAC */
 const char *g_sim_hw;                                              /* --hw <id>: the board the sim pretends to run on */
 const char *board_port_hw(void) { return g_sim_hw ? g_sim_hw : PT_BOARD; }
 static int64_t s_clock_shift;                     /* selftests move the wall clock (time on the shelf) */
