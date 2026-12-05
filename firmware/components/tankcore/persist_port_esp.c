@@ -5,9 +5,11 @@
 #include "nvs_flash.h"
 #include "nvs.h"
 #include "esp_log.h"
+#include "esp_mac.h"          /* esp_efuse_mac_get_default: the chip's factory base MAC */
 #include <time.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdio.h>
 
 static const char *TAG = "persist";
 
@@ -64,6 +66,26 @@ bool persist_port_erase(void) {
 }
 int64_t clock_port_now_unix(void) {
     time_t now = time(NULL); return now > 1700000000 ? (int64_t)now : 0;   /* 0 until the RTC sets it */
+}
+
+/* The Settings page identifies the physical ES3C28P by its factory-programmed
+ * base MAC. Cache it once: render_settings can ask for the string every frame. */
+const char *device_mac_port_string(void) {
+    static char text[13];
+    static bool ready;
+    if (!ready) {
+        uint8_t mac[6];
+        if (esp_efuse_mac_get_default(mac) == ESP_OK) {
+            snprintf(text, sizeof text, "%02X%02X%02X%02X%02X%02X",
+                     (unsigned)mac[0], (unsigned)mac[1], (unsigned)mac[2],
+                     (unsigned)mac[3], (unsigned)mac[4], (unsigned)mac[5]);
+        } else {
+            snprintf(text, sizeof text, "UNKNOWN");
+            ESP_LOGW(TAG, "could not read factory MAC for Settings page");
+        }
+        ready = true;
+    }
+    return text;
 }
 
 /* ---- the shelf's ports (the tank switcher, common/shelf.h): the `storage`
