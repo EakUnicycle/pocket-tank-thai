@@ -138,7 +138,7 @@ rules.
 pastime for about a minute goes stale, and the model was taught that a bored
 fish moves on, usually to explore a part of the tank it hasn't seen in a
 while; a fresh fish keeps doing what it was doing. Before this the fish
-would park at the bubble column, or follow each other in circles, for as
+would park at the main bubble column, or follow each other in circles, for as
 long as you cared to watch. Boredom never outranks hunger, and a bored fish
 at night still rests.
 
@@ -291,7 +291,7 @@ earned while you watch show as a small "+N" over the water.
 
 **Placing what you buy.** A plant is yours to put down. Right after you
 unlock it the shop closes and a placement page comes up over the live
-water, the same gesture as placing the bubble column: drag it left or
+water, the same gesture as placing the main bubble column: drag it left or
 right along the floor and it follows your finger. A DEPTH bar sets where
 it stands among the fish, and instead of words to decode it shows three
 small pictures of your own first fish with two leaves, swimming over them,
@@ -384,7 +384,8 @@ sand dollars. Tap it for its card.
 **A pumpkin for October.** The ninth thing in the shop (75), on the shop's
 last page until the first update after Halloween; one you have bought
 stays yours. By day it is a carved pumpkin with a lit face. Turn the tank
-light off (double-tap the glass) and its candle lights the water, the sand,
+light off (double-tap on boards with MANUAL; on ES3C28P use its AUTO
+timer) and its candle lights the water, the sand,
 the grass and whatever swims by, and anything in front of it, the castle
 too, throws a shadow across the sand. Finally a good reason to turn the
 tank light off.
@@ -461,18 +462,21 @@ sale; they are permanent residents.
 ![Placing the reef cluster: the LOOK row](docs/media/sim-place-cluster.png)
 ![SELL armed in the castle's modal](docs/media/sim-shop-sell.png)
 
-**The light.** Two quick taps on the glass turn the tank light off and on;
-in the dark the fish rest and the palette dims, and everything else works
-as it does with the light on: the sounds, the finger, the seahorse (it
-rests on its perch until the light comes back). The first time a double-tap
-turns the light off, a small LIGHTS OUT notice says what happened and how
-to turn it back on, once per tank. The settings page has a
-LIGHTS OUT row that can hand the light to the tank instead: step it from
-DOUBLE-TAP to a time, 5 seconds up to 30 minutes. The tank knows when it
-is being handled (the motion sensor, or a touch) and goes dark by itself
-after that long still, so a tank left on the desk is asleep until you pick
-it up. Six hours of device sleep in one stretch earns the tank its first
-full night's sleep.
+**The light.** On boards that offer MANUAL, two quick taps on the glass
+turn the tank light off and on. **ES3C28P is AUTO-only:** two taps do not
+switch its tank light; use one of its eight timer choices instead. In the
+dark the fish rest and the palette dims, and everything else works as it
+does with the light on: the sounds, the finger, the seahorse (it rests on
+its perch until the light comes back). On MANUAL boards, the first double-tap
+that turns the light off brings up a small LIGHTS OUT notice once per tank.
+The settings page has a LIGHTS OUT row: boards with MANUAL can be stepped
+from DOUBLE-TAP to a time, 5 seconds up to 30 minutes. On ES3C28P the row
+offers the eight AUTO timer choices (5 seconds to 30 minutes); older MANUAL
+saves are migrated to AUTO while keeping their saved timer (15 seconds if
+no timer was stored). The tank knows when it is being handled (the motion
+sensor, or a touch) and goes dark by itself after that long still, so a
+tank left on the desk is asleep until you pick it up. Six hours of device
+sleep in one stretch earns the tank its first full night's sleep.
 
 **Feeding is yours if you want it.** The tank drops a pellet now and then
 when someone is hungry, so nobody goes without. AUTO FEED on the settings
@@ -529,8 +533,8 @@ reset the tank. Flip
 the device and the screen follows.
 
 **First run.** A new tank, whether a fresh install or a reset, opens with a
-short setup over the live water. A welcome page; then you place the bubble
-column, dragging it left or right across the tank while the bubbles and
+short setup over the live water. A welcome page; then you choose the main
+bubble column, dragging it left or right across the tank while the bubbles and
 the airstone follow your finger; then each of the two fry in
 turn: the fish being introduced swims a slow loop front and center with a
 ring around it while you name it on an arcade-style letter wheel (touch a
@@ -538,7 +542,7 @@ slot, drag up or down to spin its letter, or tap the chevrons above and
 below it), then you pick its body color from eight swatches and watch the
 fry wear it. Its accent stays a question mark: a fry has no markings yet,
 and they come in as it grows. A page of care tips finishes the tour. The
-light stays on throughout, and the column, the names and the colors you
+light stays on throughout, and the main bubble column, the names and the colors you
 chose are saved with the tank.
 
 ![Naming a fish on the letter wheel](docs/media/sim-setup-name.png)
@@ -810,7 +814,8 @@ seven-minute prompt check before an overnight run is always worth it.
   off to tens of microamps; from there a held press wakes it)
 - ✅ The living tank: growth, arrivals with courtship, trust, the hunger
   economy, upkeep chores, milestones, the reset prompt, the first-run setup
-  (place the bubbles, a letter wheel to name each fry, a body color to pick),
+  (choose the main bubble column, a letter wheel to name each fry, a body
+  color to pick),
   births announced and named with a family page, a sleep that lives
   through the night at the next boot, fish that get bored and go exploring
 - ✅ Sound: the board's own little speaker plays cues for what you do (a
@@ -820,9 +825,9 @@ seven-minute prompt check before an overnight run is always worth it.
   powered while the tank is in your hands, and a low-battery notice keeps
   the gauge on screen until it is charged; a settings page (from the
   milestones page) for brightness and volume, with a mute
-- ✅ The light follows the hand: an optional idle rule (the motion sensor
-  and touch) puts a tank left on the desk to sleep; the double-tap by
-  default
+- ✅ The light follows the hand: an idle rule (motion sensor and touch)
+  puts a tank left on the desk to sleep; boards that offer MANUAL also have
+  a double-tap option, while ES3C28P uses its AUTO timer only
 - ✅ Sand dollars: care earns points, the shop spends them; a sword plant,
   an algae-grazing snail and a swim-through castle to start; what you buy you place yourself,
   where along the floor and whether it stands behind, among or in front

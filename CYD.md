@@ -203,24 +203,27 @@ follows is how to reach each thing on this board, and where it differs.
 
 So settings are three taps away: a fish, its card, SETTINGS.
 
+### First-run setup: main bubble column
+
+The setup page labelled "เลือกตำแหน่งแนวฟองอากาศหลัก" places the keeper-selected main bubble column and its airstone. It is a gameplay placement choice, not touch calibration; the free bubbles elsewhere in the tank remain independent.
+
 ### Feeding
 
-Tap the water's surface - the top 26 px of the tank, about 5 mm of the
-CYD's glass - or drag down from the top edge, and pellets drop where the
-finger is. Not with a tool in hand. With AUTO FEED on, the tank also drops a
-pellet when somebody is really hungry; with it off every meal is yours.
+Tap the water's surface - the top 26 px of the tank - or drag down from
+within 90 px of the tank's top-glass line by at least 40 px, and three
+pellets drop where the finger is. The wider drag start area helps when a case
+covers the LCD's top edge. Not with a tool in hand. With AUTO FEED on, the
+tank also drops a pellet when somebody is really hungry; with it off every
+meal is yours.
 
 ### The light
 
-Two quick taps on the glass, then a pause, turn the tank light off and on,
-while LIGHTS OUT is on DOUBLE-TAP, the default. Step the row's arrows to a
-time, from 5 SEC to 30 MIN, and the tank goes dark by itself after that long
-without being handled - a touch, or with an IMU fitted, being held - and the
-double-tap no longer works the light. The light is the tank's day and night,
-not the board's sleep (*Sleeping and waking*).
-
-Three quick taps spook the fish near the finger. A finger held still on the
-glass for three seconds brings over the fish that trust you.
+The CYD uses AUTO lights only: choose 5 SEC, 15 SEC, 30 SEC, 1 MIN,
+3 MIN, 5 MIN, 10 MIN or 30 MIN. The tank goes dark by itself after that
+long without being handled - a touch, or with an IMU fitted, being held.
+Two quick taps have no tank-light action on this board. Legacy saves that used MANUAL are migrated to AUTO on load, retaining their saved timer (or using the 15 SEC default when no timer was stored). Three quick taps still spook the fish near the finger. A finger held still on the glass for
+three seconds brings over the fish that trust you. The tank light is its day
+and night, not the board's sleep (*Sleeping and waking*).
 
 ### Wiping, trimming and the toolbox
 
@@ -341,15 +344,16 @@ only when the show finds no memory (*What the port changes*).
 |---|---|---|
 | BRIGHTNESS | a slider, 5% to 100% in steps of 5 | the backlight follows the knob while a finger drags it, and is kept in NVS when the finger lifts |
 | VOLUME | OFF / QUIET / NORMAL | the sound, kept in NVS. "FISH ARE QUIET AT NIGHT" under it is upstream's note, not a row, and has been stale since 0.3.7: the light no longer changes the sound |
-| LIGHTS OUT | DOUBLE-TAP, or 5 SEC to 30 MIN | DOUBLE-TAP: the double-tap works the tank light. A time: the light goes out by itself after that long unhandled (*The light*) |
+| LIGHTS OUT | 5 SEC, 15 SEC, 30 SEC, 1 MIN, 3 MIN, 5 MIN, 10 MIN, 30 MIN | The light goes out by itself after that long unhandled; the CYD has no DOUBLE-TAP mode (*The light*) |
 | AUTO FEED | ON / OFF | ON: the tank feeds a fish that is really hungry. OFF: only you feed; a fish left starving in a lit tank slowly loses trust |
 | SCREEN | UPRIGHT / FLIPPED | with no IMU answering: turns the picture and the touch 180 degrees, kept in NVS |
 | ROTATION | one padlock button, with LOCKED or UNLOCKED beside it | in SCREEN's place once an IMU answers. Tap the padlock to lock the picture the way up it is now; tap it again to let it follow the board turned over |
 | SLEEP | NEVER / SCREEN / LIGHT | what every way into sleep does, on every 320 x 240 board: NEVER ignores it, SCREEN darkens the glass with the chip awake, LIGHT darkens it and light-sleeps. LIGHT is the factory default; a choice is kept in NVS and applies from the next sleep (*Sleeping and waking*) |
 
-At the foot: the release over the build id, small and dim, on two lines
-cut short of the next button ("V0.3.9.6 ALPHA", "BUILD 4D913B5C3D"), then
-MY TANKS (*MY TANKS*), then CLOSE. There is no UPDATES button.
+At the foot: the release over the chip's factory MAC, small and dim, on
+two lines ("V1.0.0 ALPHA", "MAC AABBCCDDEEFF" as a 12-digit uppercase
+hex example), then MY TANKS (*MY TANKS*), then CLOSE. The Git build id stays
+in device diagnostics/logs. There is no UPDATES button.
 
 ### The ADVANCED page
 
@@ -415,10 +419,10 @@ On the glass, with no tool in hand:
 | gesture | what the tank does |
 |---|---|
 | tap a fish | its stats card; tap the card for the milestones page |
-| tap the surface (the top 26 px), or drag down from the top edge | pellets drop where the finger is |
+| tap the surface (the top 26 px), or drag down from within 90 px of the tank top-glass line by at least 40 px | three pellets drop where the finger is |
 | a stroke across the glass | wipes the algae it crosses |
 | a sideways stroke that starts on the grass | trims the fronds it crosses |
-| two quick taps, then a pause | the tank light on or off (LIGHTS OUT on DOUBLE-TAP, the default) |
+| two quick taps, then a pause | no tank-light action on the CYD |
 | three quick taps | the fish near the finger bolt and stay spooked |
 | a finger held still for about three seconds | the fish that trust you come over |
 | a finger held still on a decoration you own, 0.7 s | its placement page, with SELL |
@@ -1225,7 +1229,7 @@ g); *Gestures, in short* is the keeper's version of this.
 | a touch, dark (320 x 240) | a finger on the glass, after the glass was seen clear; not in a dark begun face down | wakes in place; that touch does nothing in the tank | `touch_port_finger_now`, `touch_port_swallow` |
 | BOOT, short press | the button (GPIO0), at release, when the press opened no chord | sleep - on a 320 x 240 board the dark, which a press ends; in the deepsleep mode a press within the 20-minute grace wakes in place, and after it BOOT boots | `sleep_button_poll`, `enter_sleep_for` |
 | BOOT held 5 s + a tap | a touch landing at least `ADV_BOOT_HOLD_S` (5 s) after BOOT went down, BOOT still down; a finger landing sooner is an ordinary tap, and one already resting there does not count (0.3.9.2) | the *Reset tank?* prompt; on the settings page the ADVANCED page | `sleep_button_poll` |
-| double-tap the glass | two quick taps, then a pause (LIGHTS OUT on DOUBLE-TAP, the default) | the tank light on / off, saved | `tank.c` (`light_manual_off`) |
+| double-tap the glass | two quick taps, then a pause | no tank-light action on the CYD; three quick taps still startle fish | `tank.c` (`tap_count`) |
 
 The face-down rows need `POCKET_TANK_IMU_FACE_DOWN_SLEEP` (on for the CYD),
 and the SLEEP row on SCREEN or LIGHT where there is one (NEVER ignores the
@@ -1589,7 +1593,7 @@ upstream's text but for one block.
    - a rule that reads a save by where its pieces stand: v0.3.9.3's
      relayout takes a save from before 0.3.9.3 with a spot past the floor
      for the 1.8's world. The 1.8's fixtures do that on the 320 px floor
-     (their bubble column at 358), so `--selftest-saves` moves its expected
+     (their main bubble column at 358), so `--selftest-saves` moves its expected
      images the same way in that world (`cyd_expect_relayout`); a CYD's own
      save never has a spot past 320;
    - a distance in pixels chosen on the 1.8's tank: v0.3.9.3's
