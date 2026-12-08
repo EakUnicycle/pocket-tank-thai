@@ -1,0 +1,31 @@
+name: Build Pocket Tank CYD Firmware
+
+on:
+  workflow_dispatch: # ทำให้มีปุ่มกดสั่งบิวด์เองได้ด้วยมือ
+
+jobs:
+  build-firmware:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Install ESP-IDF v5.4.1
+        uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: v5.4.1
+          target: esp32s3
+
+      - name: Build CYD Firmware
+        run: |
+          chmod +x tools/build_cyd.sh
+          ./tools/build_cyd.sh
+
+      - name: Upload Firmware Binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: pocket-tank-cyd-binaries
+          path: |
+            firmware/build_cyd/bootloader/bootloader.bin
+            firmware/build_cyd/partition_table/partition-table.bin
+            firmware/build_cyd/pocket-tank.bin
