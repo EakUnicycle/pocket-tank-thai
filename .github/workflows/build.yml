@@ -1,7 +1,7 @@
 name: Build Pocket Tank CYD Firmware
 
 on:
-  workflow_dispatch: # ทำให้มีปุ่มกดสั่งบิวด์เองได้ด้วยมือ
+  workflow_dispatch: # เปิดให้กดปุ่มสั่งรันบิวด์ด้วยมือในหน้า Actions
 
 jobs:
   build-firmware:
@@ -10,17 +10,20 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
+      # ดึงเครื่องมือ ESP-IDF v5.4.1 ตรงตามโครงสร้างความปลอดภัยของชิป ESP32-S3 ในโปรเจกต์
       - name: Install ESP-IDF v5.4.1
         uses: espressif/esp-idf-ci-action@v1
         with:
           esp_idf_version: v5.4.1
           target: esp32s3
 
+      # สั่งบิวด์เฉพาะไฟล์ S3 เฟิร์มแวร์ โดยไม่ผ่านการเช็ค make ของจำลอง (ข้าม Error sim)
       - name: Build CYD Firmware
         run: |
           chmod +x tools/build_cyd.sh
           ./tools/build_cyd.sh
 
+      # ดึงไฟล์ที่คอมไพล์เสร็จสมบูรณ์ออกมาเป็น Artifacts ให้คุณดาวน์โหลดได้ทันที
       - name: Upload Firmware Binaries
         uses: actions/upload-artifact@v4
         with:
