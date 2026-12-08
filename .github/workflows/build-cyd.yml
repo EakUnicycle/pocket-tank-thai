@@ -41,14 +41,15 @@ jobs:
             echo "THROWAWAY signing key (no secret here): this image compiles but can never take an update"
           fi
 
-      # แก้ไขพาร์ทการรันจากไดเรกทอรีนอกสุด เพื่อให้มองเห็นไฟล์ คอนฟิก ทั้งหมดข้างนอก
+      # ปรับปรุงตรงนี้: เปลี่ยนมาเรียกใช้สคริปต์ผ่านตัว Action ของ Espressif โดยตรง 
+      # เพื่อให้ทำงานภายใต้สภาพแวดล้อมที่ตั้งค่าทางผ่านไฟล์ไว้ถูกต้อง
       - name: Build the firmware - the CYD (2.8" ES3C28P, 320 x 240)
         uses: espressif/esp-idf-ci-action@v1
         with:
           esp_idf_version: v5.4.1
           target: esp32s3
-          path: .  # <--- เปลี่ยนตรงนี้จาก firmware เป็นจุด .
-          command: idf.py -C firmware -B build_cyd -DSDKCONFIG=build_cyd/sdkconfig "-DSDKCONFIG_DEFAULTS=../sdkconfig.defaults;../sdkconfig.defaults.cyd" build
+          path: .
+          command: bash tools/build_cyd.sh
 
       - name: List what the build produced
         run: |
