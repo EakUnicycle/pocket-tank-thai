@@ -1,34 +1,64 @@
-name: Build Pocket Tank CYD Firmware
+name: build-cyd
 
 on:
-  workflow_dispatch: # เปิดให้กดปุ่มสั่งรันบิวด์ด้วยมือในหน้า Actions
+  push:
+    branches: [main]
+    paths:
+      - "firmware/**"
+      - "common/**"
+      - "model/out/**"
+      - "tools/build_cyd.sh"
+      - ".github/workflows/build-cyd.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-cyd
+  cancel-in-progress: true
 
 jobs:
-  build-firmware:
+  build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
 
-      # ดึงเครื่องมือ ESP-IDF v5.4.1 ตรงตามโครงสร้างความปลอดภัยของชิป ESP32-S3 ในโปรเจกต์
-      - name: Install ESP-IDF v5.4.1
+      - name: Signing key (the cable build carries the OTA trust root - docs/OTA.md)
+        env:
+          OTA_SIGNING_KEY: ${{ secrets.OTA_SIGNING_KEY }}
+        run: |
+          mkdir -p firmware/keys
+          if [ -n "$OTA_SIGNING_KEY" ]; then
+            printf '%s\n' "$OTA_SIGNING_KEY" > firmware/keys/ota_signing_key.pem
+            echo "signing with the project's key"
+          elif [ "${{ github.repository }}" = "mediacutlet/pocket-tank" ]; then
+            echo "no OTA_SIGNING_KEY secret on the public repo: an unsigned cable build could never update itself"; exit 1
+          else
+            openssl genrsa -out firmware/keys/ota_signing_key.pem 3072 2> /dev/null
+            echo "THROWAWAY signing key (no secret here): this image compiles but can never take an update"
+          fi
+
+      - name: Build the firmware - the CYD (2.8" ES3C28P, 320 x 240)
         uses: espressif/esp-idf-ci-action@v1
         with:
           esp_idf_version: v5.4.1
           target: esp32s3
+          path: firmware
+          command: idf.py -B build_cyd -DSDKCONFIG=build_cyd/sdkconfig "-DSDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.defaults.cyd" build
 
-      # สั่งบิวด์เฉพาะไฟล์ S3 เฟิร์มแวร์ โดยไม่ผ่านการเช็ค make ของจำลอง (ข้าม Error sim)
-      - name: Build CYD Firmware
+      - name: List what the build produced
         run: |
-          chmod +x tools/build_cyd.sh
-          ./tools/build_cyd.sh
+          find firmware/build_cyd -name '*.bin' -printf '%10s  %p\n' | sort -k2
+          python3 -c "import json; d = json.load(open('firmware/build_cyd/flasher_args.json')); print('\n'.join('%-10s %s' % (k, v) for k, v in sorted(d['flash_files'].items())))"
 
-      # ดึงไฟล์ที่คอมไพล์เสร็จสมบูรณ์ออกมาเป็น Artifacts ให้คุณดาวน์โหลดได้ทันที
-      - name: Upload Firmware Binaries
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
-          name: pocket-tank-cyd-binaries
+          name: pocket-tank-cyd-${{ github.sha }}
           path: |
-            firmware/build_cyd/bootloader/bootloader.bin
-            firmware/build_cyd/partition_table/partition-table.bin
-            firmware/build_cyd/pocket-tank.bin
+            firmware/build_cyd/**/*.bin
+            firmware/build_cyd/flasher_args.json
+          if-no-files-found: error
+          retention-days: 14
